@@ -2369,6 +2369,48 @@
       margin-top: 2px;
     }
 
+  
+    .scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 76px;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #38bdf8;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      transition: bottom 0.2s ease, transform 0.15s ease;
+    }
+
+    .scroll-top-btn.visible {
+      display: inline-flex;
+    }
+
+    .scroll-top-btn.dock-open {
+      bottom: 214px;
+    }
+
+    .scroll-top-btn:active {
+      transform: scale(0.95);
+    }
+
+    body.light-theme .scroll-top-btn {
+      background: rgba(255, 255, 255, 0.96);
+      color: #0369a1;
+      border: 1.5px solid #0284c7;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+    }
+
   </style>
 </head>
 <body>
@@ -2815,6 +2857,7 @@
       </div>
     </div>
 
+    <button class="scroll-top-btn" id="scrollTopBtn" title="목록 맨 위로 이동">↑ 맨 위로</button>
     <div class="toast" id="toast"></div>
   </div>
 
@@ -3713,6 +3756,7 @@
       document.getElementById("orderDock").classList.toggle("expanded", open);
       document.getElementById("contentArea").classList.toggle("dock-expanded", open);
       document.getElementById("dockChevron").textContent = open ? "▼ 접기" : "▲ 수량주문";
+      if (typeof syncScrollTopBtn === "function") syncScrollTopBtn();
     }
 
     function openDetailModal(stockId = null) {
@@ -3751,7 +3795,49 @@
       document.querySelectorAll(".q-btn").forEach((b) => b.classList.toggle("active", b.dataset.qf === "all"));
       updateFilterIndicator();
       setDockExpanded(true);
-      renderAll();
+
+    const scrollTopBtn = document.getElementById("scrollTopBtn");
+        function getAnyScrollTop() {
+          const se = document.scrollingElement;
+          return Math.max(
+            window.scrollY || 0,
+            window.pageYOffset || 0,
+            document.documentElement ? (document.documentElement.scrollTop || 0) : 0,
+            document.body ? (document.body.scrollTop || 0) : 0,
+            se ? (se.scrollTop || 0) : 0
+          );
+        }
+        function syncScrollTopBtn() {
+          if (!scrollTopBtn) return;
+          const y = getAnyScrollTop();
+          scrollTopBtn.classList.toggle("visible", y > 80);
+          scrollTopBtn.classList.toggle("dock-open", !!state.dockExpanded);
+        }
+        if (scrollTopBtn) {
+          scrollTopBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { window.scrollTo(0, 0); }
+            if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+            if (document.documentElement) document.documentElement.scrollTop = 0;
+            if (document.body) document.body.scrollTop = 0;
+            const ca = document.getElementById("contentArea");
+            if (ca) ca.scrollTop = 0;
+            setTimeout(syncScrollTopBtn, 300);
+          });
+        }
+        window.addEventListener("scroll", syncScrollTopBtn, { passive: true });
+        document.addEventListener("scroll", syncScrollTopBtn, { passive: true });
+
+
+    const openFinishBannerBtn = document.getElementById("openFinishBannerBtn");
+    if (openFinishBannerBtn) {
+      openFinishBannerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openFinishModal();
+      });
+    }
+
+    renderAll();
       setTimeout(() => {
         const row = document.querySelector(`.stock-row[data-id="${st.id}"]`);
         if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -4523,7 +4609,98 @@
       state.earnedTitles = {};
       state.storyHits = 0;
       state.bigIssuesCount = 0;
-      initStocks();
+      function openFinishModal() {
+          const modal = document.getElementById("finishModal");
+          if (!modal) return;
+          const total = state.cash + getPortfolioValue();
+          const prof = evaluateInvestorProfile(total);
+          const roi = ((total - INITIAL_CASH) / INITIAL_CASH) * 100;
+          const yearsElapsed = Math.max(0.04, state.day / 250);
+          const cagr = total > 0 ? (Math.pow(total / INITIAL_CASH, 1 / yearsElapsed) - 1) * 100 : -100;
+    
+          const year = Math.floor((state.day - 1) / 250) + 1;
+          const dayOfYear = ((state.day - 1) % 250) + 1;
+          document.getElementById("finishDateStamp").textContent = `${year}년차 ${dayOfYear}일 (${state.day}/${TOTAL_DAYS}일)`;
+    
+          const modeMap = {
+            standard: "기본 1,000만 원",
+            dividend: "배당 제왕 도전",
+            crisis: "폭풍의 조정장 출발",
+            rally: "유동성 랠리 출발"
+          };
+          document.getElementById("finishScenarioLabel").textContent = modeMap[state.scenarioMode] || "기본 1,000만 원";
+    
+          const heroBox = document.getElementById("finishHeroBox");
+          if (heroBox && prof.titleObj) {
+            heroBox.style.background = state.lightTheme ? prof.titleObj.gradLight : prof.titleObj.gradDark;
+            heroBox.style.borderColor = prof.titleObj.color;
+          }
+          document.getElementById("finishTierBadge").textContent = `${prof.tierObj.badge} · ${prof.tierObj.name}`;
+          document.getElementById("finishTierBadge").style.color = state.lightTheme ? "#0f172a" : prof.tierObj.color;
+          document.getElementById("finishMainTitle").textContent = prof.title;
+          document.getElementById("finishSubDesc").textContent = prof.desc;
+    
+          document.getElementById("finTotalAsset").textContent = formatWon(total);
+          const rEl = document.getElementById("finTotalRoi");
+          rEl.textContent = `${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%`;
+          rEl.className = "finish-stat-v " + (roi > 0 ? "up" : roi < 0 ? "down" : "flat");
+    
+          const cEl = document.getElementById("finCagr");
+          cEl.textContent = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`;
+          cEl.className = "finish-stat-v " + (cagr > 0 ? "up" : cagr < 0 ? "down" : "flat");
+    
+          document.getElementById("finPeakAsset").textContent = formatWon(state.peakAsset);
+          document.getElementById("finMdd").textContent = `-${state.maxDrawdown.toFixed(1)}%`;
+          document.getElementById("finDivTotal").textContent = `+${formatWon(state.totalDividends)}`;
+          document.getElementById("finTradeCnt").textContent = `${state.tradeCount}회`;
+          document.getElementById("finFeeTotal").textContent = `-${formatWon(state.totalFeesPaid)}`;
+          document.getElementById("finBestStock").textContent = getBestStockInfo();
+          document.getElementById("finCompositeScore").textContent = `${calcCompositeScore(total).toLocaleString("ko-KR")}점`;
+          document.getElementById("finStoryIssueStat").textContent = `적중 ${state.storyHits || 0} · 이슈 ${state.bigIssuesCount || 0}`;
+          const isCleared = !!(state.clearedScenarios && state.clearedScenarios[state.scenarioMode || "standard"]);
+          const baseScenLabel = modeMap[state.scenarioMode] || "기본 1,000만 원";
+          document.getElementById("finishScenarioLabel").textContent = isCleared ? `${baseScenLabel} · 완주뱃지 ✓` : baseScenLabel;
+    
+          const earnedMap = state.earnedTitles || {};
+          const earnedList = TITLE_CODEX.filter((c) => earnedMap[c.title] || c.title === prof.title);
+          document.getElementById("finEarnedCount").textContent = `${earnedList.length} / ${TITLE_CODEX.length}`;
+    
+          const tagsWrap = document.getElementById("finEarnedTagsWrap");
+          tagsWrap.innerHTML = TITLE_CODEX.map((item) => {
+            const isEarned = !!earnedMap[item.title] || item.title === prof.title;
+            const isMain = item.title === prof.title;
+            const tCol = state.lightTheme ? "#0f172a" : item.color;
+            const bgCol = isEarned
+              ? (state.lightTheme ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.08)")
+              : "rgba(255,255,255,0.02)";
+            return `
+              <span class="earned-mini-tag ${isEarned ? "" : "locked-tag"}" style="color:${tCol}; background:${bgCol}; border-color:${isMain ? item.color : "rgba(255,255,255,0.14)"};">
+                ${isMain ? "★ " : isEarned ? "✓ " : ""}${item.title}
+              </span>
+            `;
+          }).join("");
+    
+          modal.classList.add("open");
+        }
+    
+        function closeFinishModal() {
+          const modal = document.getElementById("finishModal");
+          if (modal) modal.classList.remove("open");
+        }
+    
+        const finOpenFullBtn = document.getElementById("finOpenFullReportBtn");
+        if (finOpenFullBtn) {
+          finOpenFullBtn.addEventListener("click", () => {
+            closeFinishModal();
+            openReportModal();
+          });
+        }
+        const finCloseBtn = document.getElementById("finCloseBtn");
+        if (finCloseBtn) {
+          finCloseBtn.addEventListener("click", closeFinishModal);
+        }
+
+    initStocks();
 
       if (state.scenarioMode === "dividend") {
         state.stocks.forEach((s) => {
@@ -5108,7 +5285,7 @@
       const area = document.getElementById("contentArea");
       const filterWrap = document.getElementById("filterWrap");
       const endBanner = state.day >= TOTAL_DAYS
-        ? `<div class="end-banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>10Y STOCK (2,500일) 완주!</b> 친구 공유용 결과창을 열어보세요.</span><button class="news-link-btn" onclick="openFinishModal()">결과창 ›</button></div>`
+        ? `<div class="end-banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>10Y STOCK (2,500일) 완주!</b> 공유용 결과창을 열어보세요.</span><button class="news-link-btn" onclick="openFinishModal()">결과창 ›</button></div>`
         : "";
 
       if (state.activeTab === "market") {
@@ -5392,6 +5569,7 @@
       renderOrderDock();
       renderContent();
       if (state.detailOpen) renderDetailModal();
+      if (typeof syncScrollTopBtn === "function") syncScrollTopBtn();
     }
 
     function updateSpeedButtons() {
@@ -5688,98 +5866,7 @@
     });
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
       state.lightTheme = !state.lightTheme;
-      function openFinishModal() {
-      const modal = document.getElementById("finishModal");
-      if (!modal) return;
-      const total = state.cash + getPortfolioValue();
-      const prof = evaluateInvestorProfile(total);
-      const roi = ((total - INITIAL_CASH) / INITIAL_CASH) * 100;
-      const yearsElapsed = Math.max(0.04, state.day / 250);
-      const cagr = total > 0 ? (Math.pow(total / INITIAL_CASH, 1 / yearsElapsed) - 1) * 100 : -100;
-
-      const year = Math.floor((state.day - 1) / 250) + 1;
-      const dayOfYear = ((state.day - 1) % 250) + 1;
-      document.getElementById("finishDateStamp").textContent = `${year}년차 ${dayOfYear}일 (${state.day}/${TOTAL_DAYS}일)`;
-
-      const modeMap = {
-        standard: "기본 1,000만 원",
-        dividend: "배당 제왕 도전",
-        crisis: "폭풍의 조정장 출발",
-        rally: "유동성 랠리 출발"
-      };
-      document.getElementById("finishScenarioLabel").textContent = modeMap[state.scenarioMode] || "기본 1,000만 원";
-
-      const heroBox = document.getElementById("finishHeroBox");
-      if (heroBox && prof.titleObj) {
-        heroBox.style.background = state.lightTheme ? prof.titleObj.gradLight : prof.titleObj.gradDark;
-        heroBox.style.borderColor = prof.titleObj.color;
-      }
-      document.getElementById("finishTierBadge").textContent = `${prof.tierObj.badge} · ${prof.tierObj.name}`;
-      document.getElementById("finishTierBadge").style.color = state.lightTheme ? "#0f172a" : prof.tierObj.color;
-      document.getElementById("finishMainTitle").textContent = prof.title;
-      document.getElementById("finishSubDesc").textContent = prof.desc;
-
-      document.getElementById("finTotalAsset").textContent = formatWon(total);
-      const rEl = document.getElementById("finTotalRoi");
-      rEl.textContent = `${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%`;
-      rEl.className = "finish-stat-v " + (roi > 0 ? "up" : roi < 0 ? "down" : "flat");
-
-      const cEl = document.getElementById("finCagr");
-      cEl.textContent = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`;
-      cEl.className = "finish-stat-v " + (cagr > 0 ? "up" : cagr < 0 ? "down" : "flat");
-
-      document.getElementById("finPeakAsset").textContent = formatWon(state.peakAsset);
-      document.getElementById("finMdd").textContent = `-${state.maxDrawdown.toFixed(1)}%`;
-      document.getElementById("finDivTotal").textContent = `+${formatWon(state.totalDividends)}`;
-      document.getElementById("finTradeCnt").textContent = `${state.tradeCount}회`;
-      document.getElementById("finFeeTotal").textContent = `-${formatWon(state.totalFeesPaid)}`;
-      document.getElementById("finBestStock").textContent = getBestStockInfo();
-      document.getElementById("finCompositeScore").textContent = `${calcCompositeScore(total).toLocaleString("ko-KR")}점`;
-      document.getElementById("finStoryIssueStat").textContent = `적중 ${state.storyHits || 0} · 이슈 ${state.bigIssuesCount || 0}`;
-      const isCleared = !!(state.clearedScenarios && state.clearedScenarios[state.scenarioMode || "standard"]);
-      const baseScenLabel = modeMap[state.scenarioMode] || "기본 1,000만 원";
-      document.getElementById("finishScenarioLabel").textContent = isCleared ? `${baseScenLabel} · 완주뱃지 ✓` : baseScenLabel;
-
-      const earnedMap = state.earnedTitles || {};
-      const earnedList = TITLE_CODEX.filter((c) => earnedMap[c.title] || c.title === prof.title);
-      document.getElementById("finEarnedCount").textContent = `${earnedList.length} / ${TITLE_CODEX.length}`;
-
-      const tagsWrap = document.getElementById("finEarnedTagsWrap");
-      tagsWrap.innerHTML = TITLE_CODEX.map((item) => {
-        const isEarned = !!earnedMap[item.title] || item.title === prof.title;
-        const isMain = item.title === prof.title;
-        const tCol = state.lightTheme ? "#0f172a" : item.color;
-        const bgCol = isEarned
-          ? (state.lightTheme ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.08)")
-          : "rgba(255,255,255,0.02)";
-        return `
-          <span class="earned-mini-tag ${isEarned ? "" : "locked-tag"}" style="color:${tCol}; background:${bgCol}; border-color:${isMain ? item.color : "rgba(255,255,255,0.14)"};">
-            ${isMain ? "★ " : isEarned ? "✓ " : ""}${item.title}
-          </span>
-        `;
-      }).join("");
-
-      modal.classList.add("open");
-    }
-
-    function closeFinishModal() {
-      const modal = document.getElementById("finishModal");
-      if (modal) modal.classList.remove("open");
-    }
-
-    const finOpenFullBtn = document.getElementById("finOpenFullReportBtn");
-    if (finOpenFullBtn) {
-      finOpenFullBtn.addEventListener("click", () => {
-        closeFinishModal();
-        openReportModal();
-      });
-    }
-    const finCloseBtn = document.getElementById("finCloseBtn");
-    if (finCloseBtn) {
-      finCloseBtn.addEventListener("click", closeFinishModal);
-    }
-
-    applyThemeMode();
+      applyThemeMode();
       showToast(state.lightTheme ? "라이트 모드 ON" : "다크 모드 ON");
     });
 
