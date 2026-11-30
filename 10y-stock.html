@@ -3829,13 +3829,13 @@
         document.addEventListener("scroll", syncScrollTopBtn, { passive: true });
 
 
-    const openFinishBannerBtn = document.getElementById("openFinishBannerBtn");
-    if (openFinishBannerBtn) {
-      openFinishBannerBtn.addEventListener("click", (e) => {
+    document.addEventListener("click", (e) => {
+      const finBtn = e.target.closest("#openFinishBannerBtn");
+      if (finBtn) {
         e.stopPropagation();
-        openFinishModal();
-      });
-    }
+        if (typeof openFinishModal === "function") openFinishModal();
+      }
+    });
 
     renderAll();
       setTimeout(() => {
@@ -5285,7 +5285,7 @@
       const area = document.getElementById("contentArea");
       const filterWrap = document.getElementById("filterWrap");
       const endBanner = state.day >= TOTAL_DAYS
-        ? `<div class="end-banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>10Y STOCK (2,500일) 완주!</b> 공유용 결과창을 열어보세요.</span><button class="news-link-btn" onclick="openFinishModal()">결과창 ›</button></div>`
+        ? `<div class="end-banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b style="color:#fbbf24; text-shadow:0 0 10px rgba(245,158,11,0.35);">10Y STOCK (2,500일) 완주!</b> 공유용 결과창을 열어보세요.</span><button class="news-link-btn" onclick="openFinishModal()">결과창 ›</button></div>`
         : "";
 
       if (state.activeTab === "market") {
