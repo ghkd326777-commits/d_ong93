@@ -4609,96 +4609,7 @@
       state.earnedTitles = {};
       state.storyHits = 0;
       state.bigIssuesCount = 0;
-      function openFinishModal() {
-          const modal = document.getElementById("finishModal");
-          if (!modal) return;
-          const total = state.cash + getPortfolioValue();
-          const prof = evaluateInvestorProfile(total);
-          const roi = ((total - INITIAL_CASH) / INITIAL_CASH) * 100;
-          const yearsElapsed = Math.max(0.04, state.day / 250);
-          const cagr = total > 0 ? (Math.pow(total / INITIAL_CASH, 1 / yearsElapsed) - 1) * 100 : -100;
-    
-          const year = Math.floor((state.day - 1) / 250) + 1;
-          const dayOfYear = ((state.day - 1) % 250) + 1;
-          document.getElementById("finishDateStamp").textContent = `${year}년차 ${dayOfYear}일 (${state.day}/${TOTAL_DAYS}일)`;
-    
-          const modeMap = {
-            standard: "기본 1,000만 원",
-            dividend: "배당 제왕 도전",
-            crisis: "폭풍의 조정장 출발",
-            rally: "유동성 랠리 출발"
-          };
-          document.getElementById("finishScenarioLabel").textContent = modeMap[state.scenarioMode] || "기본 1,000만 원";
-    
-          const heroBox = document.getElementById("finishHeroBox");
-          if (heroBox && prof.titleObj) {
-            heroBox.style.background = state.lightTheme ? prof.titleObj.gradLight : prof.titleObj.gradDark;
-            heroBox.style.borderColor = prof.titleObj.color;
-          }
-          document.getElementById("finishTierBadge").textContent = `${prof.tierObj.badge} · ${prof.tierObj.name}`;
-          document.getElementById("finishTierBadge").style.color = state.lightTheme ? "#0f172a" : prof.tierObj.color;
-          document.getElementById("finishMainTitle").textContent = prof.title;
-          document.getElementById("finishSubDesc").textContent = prof.desc;
-    
-          document.getElementById("finTotalAsset").textContent = formatWon(total);
-          const rEl = document.getElementById("finTotalRoi");
-          rEl.textContent = `${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%`;
-          rEl.className = "finish-stat-v " + (roi > 0 ? "up" : roi < 0 ? "down" : "flat");
-    
-          const cEl = document.getElementById("finCagr");
-          cEl.textContent = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`;
-          cEl.className = "finish-stat-v " + (cagr > 0 ? "up" : cagr < 0 ? "down" : "flat");
-    
-          document.getElementById("finPeakAsset").textContent = formatWon(state.peakAsset);
-          document.getElementById("finMdd").textContent = `-${state.maxDrawdown.toFixed(1)}%`;
-          document.getElementById("finDivTotal").textContent = `+${formatWon(state.totalDividends)}`;
-          document.getElementById("finTradeCnt").textContent = `${state.tradeCount}회`;
-          document.getElementById("finFeeTotal").textContent = `-${formatWon(state.totalFeesPaid)}`;
-          document.getElementById("finBestStock").textContent = getBestStockInfo();
-          document.getElementById("finCompositeScore").textContent = `${calcCompositeScore(total).toLocaleString("ko-KR")}점`;
-          document.getElementById("finStoryIssueStat").textContent = `적중 ${state.storyHits || 0} · 이슈 ${state.bigIssuesCount || 0}`;
-          const isCleared = !!(state.clearedScenarios && state.clearedScenarios[state.scenarioMode || "standard"]);
-          const baseScenLabel = modeMap[state.scenarioMode] || "기본 1,000만 원";
-          document.getElementById("finishScenarioLabel").textContent = isCleared ? `${baseScenLabel} · 완주뱃지 ✓` : baseScenLabel;
-    
-          const earnedMap = state.earnedTitles || {};
-          const earnedList = TITLE_CODEX.filter((c) => earnedMap[c.title] || c.title === prof.title);
-          document.getElementById("finEarnedCount").textContent = `${earnedList.length} / ${TITLE_CODEX.length}`;
-    
-          const tagsWrap = document.getElementById("finEarnedTagsWrap");
-          tagsWrap.innerHTML = TITLE_CODEX.map((item) => {
-            const isEarned = !!earnedMap[item.title] || item.title === prof.title;
-            const isMain = item.title === prof.title;
-            const tCol = state.lightTheme ? "#0f172a" : item.color;
-            const bgCol = isEarned
-              ? (state.lightTheme ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.08)")
-              : "rgba(255,255,255,0.02)";
-            return `
-              <span class="earned-mini-tag ${isEarned ? "" : "locked-tag"}" style="color:${tCol}; background:${bgCol}; border-color:${isMain ? item.color : "rgba(255,255,255,0.14)"};">
-                ${isMain ? "★ " : isEarned ? "✓ " : ""}${item.title}
-              </span>
-            `;
-          }).join("");
-    
-          modal.classList.add("open");
-        }
-    
-        function closeFinishModal() {
-          const modal = document.getElementById("finishModal");
-          if (modal) modal.classList.remove("open");
-        }
-    
-        const finOpenFullBtn = document.getElementById("finOpenFullReportBtn");
-        if (finOpenFullBtn) {
-          finOpenFullBtn.addEventListener("click", () => {
-            closeFinishModal();
-            openReportModal();
-          });
-        }
-        const finCloseBtn = document.getElementById("finCloseBtn");
-        if (finCloseBtn) {
-          finCloseBtn.addEventListener("click", closeFinishModal);
-        }
+      
 
     initStocks();
 
@@ -4719,6 +4630,97 @@
       renderAll();
       showToast(startToast);
     }
+
+function openFinishModal() {
+const modal = document.getElementById("finishModal");
+if (!modal) return;
+const total = state.cash + getPortfolioValue();
+const prof = evaluateInvestorProfile(total);
+const roi = ((total - INITIAL_CASH) / INITIAL_CASH) * 100;
+const yearsElapsed = Math.max(0.04, state.day / 250);
+const cagr = total > 0 ? (Math.pow(total / INITIAL_CASH, 1 / yearsElapsed) - 1) * 100 : -100;
+
+const year = Math.floor((state.day - 1) / 250) + 1;
+const dayOfYear = ((state.day - 1) % 250) + 1;
+document.getElementById("finishDateStamp").textContent = `${year}년차 ${dayOfYear}일 (${state.day}/${TOTAL_DAYS}일)`;
+
+const modeMap = {
+standard: "기본 1,000만 원",
+dividend: "배당 제왕 도전",
+crisis: "폭풍의 조정장 출발",
+rally: "유동성 랠리 출발"
+};
+document.getElementById("finishScenarioLabel").textContent = modeMap[state.scenarioMode] || "기본 1,000만 원";
+
+const heroBox = document.getElementById("finishHeroBox");
+if (heroBox && prof.titleObj) {
+heroBox.style.background = state.lightTheme ? prof.titleObj.gradLight : prof.titleObj.gradDark;
+heroBox.style.borderColor = prof.titleObj.color;
+}
+document.getElementById("finishTierBadge").textContent = `${prof.tierObj.badge} · ${prof.tierObj.name}`;
+document.getElementById("finishTierBadge").style.color = state.lightTheme ? "#0f172a" : prof.tierObj.color;
+document.getElementById("finishMainTitle").textContent = prof.title;
+document.getElementById("finishSubDesc").textContent = prof.desc;
+
+document.getElementById("finTotalAsset").textContent = formatWon(total);
+const rEl = document.getElementById("finTotalRoi");
+rEl.textContent = `${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%`;
+rEl.className = "finish-stat-v " + (roi > 0 ? "up" : roi < 0 ? "down" : "flat");
+
+const cEl = document.getElementById("finCagr");
+cEl.textContent = `${cagr >= 0 ? "+" : ""}${cagr.toFixed(1)}%`;
+cEl.className = "finish-stat-v " + (cagr > 0 ? "up" : cagr < 0 ? "down" : "flat");
+
+document.getElementById("finPeakAsset").textContent = formatWon(state.peakAsset);
+document.getElementById("finMdd").textContent = `-${state.maxDrawdown.toFixed(1)}%`;
+document.getElementById("finDivTotal").textContent = `+${formatWon(state.totalDividends)}`;
+document.getElementById("finTradeCnt").textContent = `${state.tradeCount}회`;
+document.getElementById("finFeeTotal").textContent = `-${formatWon(state.totalFeesPaid)}`;
+document.getElementById("finBestStock").textContent = getBestStockInfo();
+document.getElementById("finCompositeScore").textContent = `${calcCompositeScore(total).toLocaleString("ko-KR")}점`;
+document.getElementById("finStoryIssueStat").textContent = `적중 ${state.storyHits || 0} · 이슈 ${state.bigIssuesCount || 0}`;
+const isCleared = !!(state.clearedScenarios && state.clearedScenarios[state.scenarioMode || "standard"]);
+const baseScenLabel = modeMap[state.scenarioMode] || "기본 1,000만 원";
+document.getElementById("finishScenarioLabel").textContent = isCleared ? `${baseScenLabel} · 완주뱃지 ✓` : baseScenLabel;
+
+const earnedMap = state.earnedTitles || {};
+const earnedList = TITLE_CODEX.filter((c) => earnedMap[c.title] || c.title === prof.title);
+document.getElementById("finEarnedCount").textContent = `${earnedList.length} / ${TITLE_CODEX.length}`;
+
+const tagsWrap = document.getElementById("finEarnedTagsWrap");
+tagsWrap.innerHTML = TITLE_CODEX.map((item) => {
+const isEarned = !!earnedMap[item.title] || item.title === prof.title;
+const isMain = item.title === prof.title;
+const tCol = state.lightTheme ? "#0f172a" : item.color;
+const bgCol = isEarned
+? (state.lightTheme ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.08)")
+: "rgba(255,255,255,0.02)";
+return `
+<span class="earned-mini-tag ${isEarned ? "" : "locked-tag"}" style="color:${tCol}; background:${bgCol}; border-color:${isMain ? item.color : "rgba(255,255,255,0.14)"};">
+${isMain ? "★ " : isEarned ? "✓ " : ""}${item.title}
+</span>
+`;
+}).join("");
+
+modal.classList.add("open");
+}
+
+function closeFinishModal() {
+const modal = document.getElementById("finishModal");
+if (modal) modal.classList.remove("open");
+}
+
+const finOpenFullBtn = document.getElementById("finOpenFullReportBtn");
+if (finOpenFullBtn) {
+finOpenFullBtn.addEventListener("click", () => {
+closeFinishModal();
+openReportModal();
+});
+}
+const finCloseBtn = document.getElementById("finCloseBtn");
+if (finCloseBtn) {
+finCloseBtn.addEventListener("click", closeFinishModal);
+}
 
     function openReportModal() {
       state.reportOpen = true;
@@ -5295,6 +5297,7 @@
           area.innerHTML = endBanner + `<div class="empty-box">조건에 맞는 종목이 없습니다.</div>`;
         } else {
           area.innerHTML = endBanner + list.map(renderStockRow).join("");
+          const bBtn = area.querySelector("#openFinishBannerBtn"); if (bBtn) bBtn.addEventListener("click", (e) => { e.stopPropagation(); openFinishModal(); });
         }
       } else if (state.activeTab === "portfolio") {
         filterWrap.style.display = "none";
@@ -5410,6 +5413,7 @@
               `;
             }).join("");
             area.innerHTML = endBanner + portSummary + cardsHtml;
+            const bBtn2 = area.querySelector("#openFinishBannerBtn"); if (bBtn2) bBtn2.addEventListener("click", (e) => { e.stopPropagation(); openFinishModal(); });
           }
         }
       } else {
@@ -5480,6 +5484,7 @@
           : `<div class="empty-box">선택한 분류에 해당하는 뉴스가 없습니다.</div>`;
 
         area.innerHTML = endBanner + nFilterBarHtml + newsCardsHtml;
+        const bBtn3 = area.querySelector("#openFinishBannerBtn"); if (bBtn3) bBtn3.addEventListener("click", (e) => { e.stopPropagation(); openFinishModal(); });
       }
 
       area.querySelectorAll(".psub-btn").forEach((btn) => {
