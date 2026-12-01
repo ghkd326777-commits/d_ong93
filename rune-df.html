@@ -1049,13 +1049,16 @@
     endlessMode: false,
     gameOver: false,
     victoryChoiceShown: false,
+    totalSummons: 0,
+    totalFusions: 0,
+    highestWave: 1,
     discovered: {},
     currentAnomaly: null,
     currentBossAnomaly: null,
     resonanceIndices: [6, 13]
   };
 
-  var STORAGE_KEY = 'yahtzee_rune_defense_v53_save';
+  var STORAGE_KEY = 'yahtzee_rune_defense_v54_save';
   var memorySave = null;
 
   function saveGameState() {
@@ -1067,6 +1070,9 @@
         speed: state.speed,
         endlessMode: state.endlessMode,
         victoryChoiceShown: state.victoryChoiceShown,
+        totalSummons: state.totalSummons || 0,
+        totalFusions: state.totalFusions || 0,
+        highestWave: Math.max(state.highestWave || 1, state.wave || 1),
         discovered: state.discovered,
         sockets: state.sockets.map(function (r) {
           return r ? Object.assign({}, r, { timer: 0 }) : null;
@@ -1093,6 +1099,9 @@
       state.speed = [1, 2, 3].indexOf(data.speed) !== -1 ? data.speed : 1;
       state.endlessMode = Boolean(data.endlessMode);
       state.victoryChoiceShown = Boolean(data.victoryChoiceShown);
+      state.totalSummons = Math.max(0, Number(data.totalSummons) || 0);
+      state.totalFusions = Math.max(0, Number(data.totalFusions) || 0);
+      state.highestWave = Math.max(1, Number(data.highestWave) || Number(data.wave) || 1);
       state.discovered = (data.discovered && typeof data.discovered === 'object') ? data.discovered : {};
       if (Array.isArray(data.sockets) && data.sockets.length === 20) {
         state.sockets = data.sockets.map(function (r) {
@@ -1493,6 +1502,8 @@
       state.sockets[toIdx] = fusedUnit;
       state.sockets[fromIdx] = null;
       state.selectedIdx = toIdx;
+      state.totalFusions = (state.totalFusions || 0) + 1;
+      state.totalSummons = (state.totalSummons || 0) + 1;
       var dKey = fusedUnit.name + '__0';
       if (!state.discovered[dKey]) state.discovered[dKey] = fusedUnit;
       saveGameState();
@@ -1530,17 +1541,23 @@
       target.cd = Math.max(0.22, Number((target.cd * Math.pow(cdMultStep, lvGain)).toFixed(2)));
       state.sockets[fromIdx] = null;
       state.selectedIdx = toIdx;
+      state.totalFusions = (state.totalFusions || 0) + 1;
+      state.totalSummons = (state.totalSummons || 0) + 1;
       AudioFX.merge();
       triggerShake();
     } else if (!target) {
       state.sockets[toIdx] = source;
       state.sockets[fromIdx] = null;
       state.selectedIdx = toIdx;
+      state.totalFusions = (state.totalFusions || 0) + 1;
+      state.totalSummons = (state.totalSummons || 0) + 1;
       AudioFX.move();
     } else {
       state.sockets[toIdx] = source;
       state.sockets[fromIdx] = target;
       state.selectedIdx = toIdx;
+      state.totalFusions = (state.totalFusions || 0) + 1;
+      state.totalSummons = (state.totalSummons || 0) + 1;
       AudioFX.move();
     }
     saveGameState();
@@ -1940,6 +1957,7 @@ var inspTxtColor = (r.name === '어둠의 룬' || r.color === '#18181b') ? '#f87
     }
 
     state.mana -= opt.cost;
+    state.totalSummons = (state.totalSummons || 0) + 1;
     var targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
     var created = {
       id: Date.now() + Math.random(),
@@ -2280,6 +2298,7 @@ var inspTxtColor = (r.name === '어둠의 룬' || r.color === '#18181b') ? '#f87
       }
 
       state.wave += 1;
+      state.highestWave = Math.max(state.highestWave || 1, state.wave);
       rollWaveEnvironment(state.wave);
       resetDiceForNextRoll();
       $('phaseBanner').textContent = state.endlessMode ? ('∞ 무한 모드 · WAVE ' + state.wave + ' 준비') : ('주사위 턴 · WAVE ' + state.wave + ' 준비');
@@ -2781,31 +2800,67 @@ var inspTxtColor = (r.name === '어둠의 룬' || r.color === '#18181b') ? '#f87
     renderHUD(); renderSockets(); renderDice(true); renderDock();
   }
 
+  function buildRunResultSummaryHTML(modeTitle, badgeColor) {
+    var discCount = Object.keys(state.discovered || {}).length;
+    var activeRunes = [];
+    for (var i = 0; i < state.sockets.length; i++) {
+      var r = state.sockets[i];
+      if (r) activeRunes.push('<span style="display:inline-block;margin:2px;padding:2px 6px;border-radius:4px;border:1px solid rgba(228,197,120,0.4);background:#090b10;color:' + ((r.name === '어둠의 룬' || r.color === '#18181b') ? '#f87171' : r.color) + ';font-size:10px;font-weight:700;">' + r.name + ' Lv.' + r.level + '</span>');
+    }
+    var boardHtml = activeRunes.length > 0
+      ? activeRunes.join('')
+      : '<span style="color:#9c9588;font-size:10.5px;">배치된 룬 없음</span>';
+
+    return '' +
+      '<div style="text-align:center;padding:4px 0 8px;">' +
+        '<div style="font-size:11px;letter-spacing:1px;color:#e4c578;font-weight:700;margin-bottom:2px;">RUN RESULT</div>' +
+        '<div style="font-size:16px;font-weight:900;color:' + badgeColor + ';margin-bottom:10px;">' + modeTitle + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;background:#0b0f19;border:1px solid rgba(166,130,60,0.35);border-radius:6px;padding:8px;margin-bottom:8px;font-size:11px;">' +
+          '<div><span style="color:#9c9588;">도달 웨이브</span><br><strong style="color:#e4c578;">' + (state.endlessMode ? ('∞W.' + state.wave) : ('W.' + state.wave + '/50')) + '</strong></div>' +
+          '<div><span style="color:#9c9588;">남은 HP / 마나</span><br><strong style="color:#f8fafc;">❤️ ' + state.hp + ' · 💎 ' + state.mana + '</strong></div>' +
+          '<div><span style="color:#9c9588;">소환 / 히든 융합</span><br><strong style="color:#38bdf8;">' + (state.totalSummons || 0) + '회 / ' + (state.totalFusions || 0) + '회</strong></div>' +
+          '<div><span style="color:#9c9588;">도감 등록 룬</span><br><strong style="color:#4ade80;">' + discCount + '종</strong></div>' +
+        '</div>' +
+        '<div style="text-align:left;background:#0b0f19;border:1px solid rgba(166,130,60,0.25);border-radius:6px;padding:7px 8px;margin-bottom:10px;">' +
+          '<div style="font-size:10px;color:#9c9588;margin-bottom:4px;">최종 보드 룬 (' + activeRunes.length + '/20)</div>' +
+          '<div style="line-height:1.4;">' + boardHtml + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
   function triggerGameOver() {
+    var wasEndless = Boolean(state.endlessMode);
     state.gameOver = true;
     state.phase = 'dice';
     state.enemies = []; state.projectiles = []; state.particles = []; state.floatingTexts = []; state.specialEffects = [];
-    $('modalTitle').textContent = '도전 종료';
-    $('modalBody').innerHTML =
-      '<div style="text-align:center;padding:8px 0;">' +
-        '<div style="font-size:15px;font-weight:bold;color:#f87171;margin-bottom:8px;">WAVE ' + state.wave + '에서 방어 실패</div>' +
-        '<button class="btn-roll" style="width:100%;padding:10px;" id="btnRestartGame">다시 시작</button>' +
-      '</div>';
+    if (wasEndless) {
+      $('modalTitle').textContent = '무한 모드 결과';
+      $('modalBody').innerHTML =
+        buildRunResultSummaryHTML('∞ 무한 모드 방어 실패 (∞W.' + state.wave + ')', '#f87171') +
+        '<button class="btn-roll" style="width:100%;padding:10px;" id="btnRestartGame">새 게임 시작</button>';
+    } else {
+      $('modalTitle').textContent = '도전 종료';
+      $('modalBody').innerHTML =
+        '<div style="text-align:center;padding:8px 0;">' +
+          '<div style="font-size:15px;font-weight:bold;color:#f87171;margin-bottom:8px;">WAVE ' + state.wave + '에서 방어 실패</div>' +
+          '<button class="btn-roll" style="width:100%;padding:10px;" id="btnRestartGame">다시 시작</button>' +
+        '</div>';
+    }
     $('modalBackdrop').classList.add('open');
     $('btnRestartGame').onclick = function () { resetFullGame(false); };
   }
 
   function openVictoryModal() {
-    $('modalTitle').textContent = '50 웨이브 클리어!';
+    $('modalTitle').textContent = '50 웨이브 클리어 결과';
     $('modalBody').innerHTML =
-      '<div style="text-align:center;padding:8px 0;">' +
-        '<div style="font-size:15px;font-weight:bold;color:#e4c578;margin-bottom:10px;">50 웨이브를 모두 막아냈습니다!</div>' +
-        '<button class="btn-roll" style="width:100%;padding:10px;margin-bottom:6px;" id="btnEnterEndless">무한 모드 계속 (51W~)</button>' +
-        '<button class="hud-btn" style="width:100%;padding:8px;" id="btnNewRunAfterWin">새 게임 시작</button>' +
-      '</div>';
+      buildRunResultSummaryHTML('50 웨이브 방어 성공!', '#e4c578') +
+      '<button class="btn-roll" style="width:100%;padding:10px;margin-bottom:6px;" id="btnEnterEndless">무한 모드 계속 (51W~)</button>' +
+      '<button class="hud-btn" style="width:100%;padding:8px;" id="btnNewRunAfterWin">새 게임 시작</button>';
     $('modalBackdrop').classList.add('open');
     $('btnEnterEndless').onclick = function () {
       state.endlessMode = true; state.wave = 51;
+      state.highestWave = Math.max(state.highestWave || 1, 51);
+      saveGameState();
       $('modalBackdrop').classList.remove('open');
       resetDiceForNextRoll();
       $('phaseBanner').textContent = '∞ 무한 모드 · WAVE 51';
