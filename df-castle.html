@@ -3830,9 +3830,15 @@ function finishWave() {
   done = hitPoints === 0 || (mode === 'campaign' && wave === campaignLength);
   playTone(hitPoints ? 523 : 196, 0.18, 'triangle', 0.06, hitPoints ? 260 : -80);
   if (done) awardBlueprints();
+  let cardGrantNote = '';
+  if (hitPoints > 0) {
+    const grantedCard = pickCard([...trapCards, ...towerCards]);
+    stock[grantedCard]++;
+    cardGrantNote = ' · ' + tiles[grantedCard].name + ' 카드 +1';
+  }
   const topTower = [...battle.towers].filter(t => !t.tile.boost).sort((a,b) => (b.tile.damage ?? 0) - (a.tile.damage ?? 0))[0];
   const highlight = topTower ? ' · 주력 ' + topTower.tile.name : ' · Lv.' + playerLevel;
-  const result = wave + '웨이브 완료 · 처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G' + highlight;
+  const result = wave + '웨이브 완료 · 처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G' + cardGrantNote + highlight;
   if (!done) nextWave();
   if (!hitPoints) pendingLevels = [];
   refresh();
