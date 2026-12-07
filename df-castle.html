@@ -987,6 +987,83 @@ main:not(.home) .start{
   .board-frame[data-shake="boss"],.board-frame[data-shake="crit"]{animation:none!important}
 }
 
+
+.reward-modal[data-bonus="true"]{
+  border:2px solid var(--gold);
+  box-shadow:0 0 0 2px rgba(255,214,122,.28), 0 20px 50px rgba(0,0,0,.8);
+  background:linear-gradient(180deg,#252119,var(--surface) 38%);
+}
+.reward-bonus-banner{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  margin:6px 0 2px;
+  padding:5px 10px;
+  border-radius:7px;
+  border:1px solid rgba(255,214,122,.55);
+  background:linear-gradient(90deg,rgba(255,214,122,.16),rgba(124,232,196,.14));
+  color:#ffea9f;
+  font-size:.82rem;
+  font-weight:900;
+}
+.reward-option[data-staged="true"]{
+  outline:3px solid var(--gold);
+  outline-offset:-3px;
+  transform:translateY(-2px);
+  box-shadow:0 6px 16px rgba(255,214,122,.28);
+}
+.reward-option[data-staged="true"] .reward-grade{
+  background:var(--gold)!important;
+  color:#261b10!important;
+}
+.reward-footer{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:10px;
+}
+.reward-confirm{
+  width:100%;
+  min-height:38px;
+  background:linear-gradient(180deg,#ffe6ab,#e6a952);
+  border-color:#ffe5a8;
+  color:#2b1e12;
+  font-weight:900;
+  font-size:.9rem;
+}
+.reward-confirm:disabled{
+  background:var(--surface-2);
+  border-color:var(--line);
+  color:var(--muted);
+}
+#shop-gold{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:8px 0 4px;
+  padding:8px 11px;
+  border:1.5px solid #b5924a;
+  border-radius:8px;
+  background:linear-gradient(180deg,#2c2518,#1f1a12);
+  color:#ffe49e;
+  font-size:.94rem;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 1px rgba(255,242,208,.12);
+}
+#shop-gold .shop-gold-main{
+  color:#ffd67a;
+  font-size:1.05rem;
+}
+#shop-gold .shop-gold-sub{
+  color:var(--mint);
+  font-size:.78rem;
+  font-weight:800;
+}
+
 </style>
 </head>
 <body>
@@ -1025,7 +1102,7 @@ main:not(.home) .start{
     <div class="home-head"><h2 id="help-title">게임 설명</h2><button id="help-back" type="button">메인</button></div>
     <dl class="help-list">
       <div><dt>길과 카드 배치</dt><dd>매 판 무작위 방어 카드 4장으로 시작해요. 길 위에는 함정, 길 밖에는 타워를 끌어 놓으세요. 놓은 길이나 타워를 다시 누르면 회전하고, 설치된 타워는 드래그해 빈 칸으로 옮길 수 있어요. 같은 타워나 함정을 겹쳐 놓으면 카드 1장을 써서 레벨을 올려요.</dd></div>
-      <div><dt>웨이브 방어</dt><dd>적은 입구에서 출구까지 최단경로로 와요. 웨이브 사이에 수리·구매·강화를 할 수 있어요. 전투 도중에 닫으면 해당 웨이브 준비 상태로 돌아와요.</dd></div>
+      <div><dt>웨이브 방어와 이자</dt><dd>적은 입구에서 출구까지 최단경로로 와요. 웨이브 종료 시 보유 골드 10G당 1G(최대 100G 기준 10G)의 이자와 무작위 카드 1장을 얻어요.</dd></div>
       <div><dt>레벨업과 무한 모드</dt><dd>적을 처치해 레벨이 오르면 보상 3개 중 하나를 골라요. 50웨이브를 클리어하면 현재 배치로 무한 모드에 도전할 수 있어요.</dd></div>
       <div><dt>설계도와 업적</dt><dd>완료한 정규전 10웨이브마다 2장, 정규전 클리어 시 추가 4장을 얻고, 무한 모드는 5웨이브마다 3장씩 늘어요. 설계도와 업적 보상은 게임이 종료될 때 일괄 정산돼요.</dd></div>
     </dl>
@@ -1104,8 +1181,12 @@ main:not(.home) .start{
 </dialog>
 <dialog id="reward" class="modal reward-modal" aria-labelledby="reward-title" aria-describedby="reward-caption">
   <h2 id="reward-title" tabindex="-1"></h2>
+  <div id="reward-bonus-banner" class="reward-bonus-banner" hidden>★ 보너스 발동! 원하는 보상 2개를 고른 뒤 확정하세요</div>
   <p id="reward-caption"></p>
   <div id="reward-options" class="reward-options"></div>
+  <div id="reward-footer" class="reward-footer" hidden>
+    <button id="reward-confirm" class="reward-confirm" type="button">선택 확정 (0/2)</button>
+  </div>
 </dialog>
 <dialog id="result" class="modal" aria-labelledby="result-title">
   <div class="modal-head"><h2 id="result-title"></h2><button id="result-close" type="button">보드 보기</button></div>
@@ -1914,27 +1995,41 @@ function renderReward() {
     bonusPicksLeft = randomForRun() < 0.12 ? 2 : 1;
   }
   saveCheckpoint();
+  const isBonus = bonusPicksLeft >= 2;
+  const targetPicks = isBonus ? Math.min(2, currentChoices.filter(c => !chosenPerks.has(c)).length) : 1;
+  const dialog = $('reward');
+  dialog.dataset.bonus = String(isBonus);
+  $('reward-bonus-banner').hidden = !isBonus;
   const titleEl = $('reward-title');
   titleEl.replaceChildren('Lv.' + level + ' 보상');
-  if (bonusPicksLeft >= 2) {
+  if (isBonus) {
     const pill = document.createElement('span');
     pill.className = 'bonus-pill';
-    pill.textContent = '보너스 · 2개 선택';
+    pill.textContent = '★ 보너스 2개 선택';
     titleEl.append(pill);
   }
-  const remainPickText = bonusPicksLeft >= 2
-    ? '보너스! ' + (3 - pickedInCurrentDraft.size) + '개 중 ' + bonusPicksLeft + '개 선택'
-    : '1개 선택';
-  $('reward-caption').textContent = remainPickText + ' · 남은 레벨 보상 ' + pendingLevels.length;
+  $('reward-caption').textContent = (isBonus
+    ? '카드를 눌러 선택/취소 (' + pickedInCurrentDraft.size + '/' + targetPicks + ')'
+    : '1개 선택') + ' · 남은 레벨 보상 ' + pendingLevels.length;
+  $('reward-footer').hidden = !isBonus;
+  if (isBonus) {
+    const confirmBtn = $('reward-confirm');
+    confirmBtn.disabled = pickedInCurrentDraft.size < targetPicks;
+    confirmBtn.textContent = pickedInCurrentDraft.size >= targetPicks
+      ? '선택한 ' + pickedInCurrentDraft.size + '개 보상 받기'
+      : '보상 ' + targetPicks + '개를 선택하세요 (' + pickedInCurrentDraft.size + '/' + targetPicks + ')';
+  }
   $('reward-options').replaceChildren();
   currentChoices.forEach(item => {
     const [rank,name,detail] = item;
-    const alreadyPicked = chosenPerks.has(item) || pickedInCurrentDraft.has(item);
+    const isStaged = pickedInCurrentDraft.has(item);
+    const alreadyOwned = chosenPerks.has(item);
     const button = document.createElement('button');
     button.className = 'reward-option';
     button.dataset.grade = rank;
-    button.dataset.picked = String(alreadyPicked);
-    button.disabled = alreadyPicked;
+    button.dataset.staged = String(isStaged);
+    button.dataset.picked = String(alreadyOwned);
+    button.disabled = alreadyOwned || (isBonus && !isStaged && pickedInCurrentDraft.size >= targetPicks);
     button.type = 'button';
     button.style.setProperty('--rarity',grades[rank][1]);
     const label = document.createElement('span');
@@ -1943,7 +2038,7 @@ function renderReward() {
     label.className = 'reward-grade';
     title.className = 'reward-name';
     description.className = 'reward-detail';
-    label.textContent = grades[rank][0] + (alreadyPicked ? ' · 선택됨' : '');
+    label.textContent = isStaged ? '✓ 선택됨 (취소 가능)' : grades[rank][0] + (alreadyOwned ? ' · 보유 중' : '');
     title.textContent = name;
     addRewardText(description,detail);
     const sprite = document.createElement('canvas');
@@ -1957,24 +2052,20 @@ function renderReward() {
     button.addEventListener('click',() => claimReward(item));
     $('reward-options').append(button);
   });
-  if (!$('reward').open) $('reward').showModal();
+  if (!dialog.open) dialog.showModal();
   $('reward-title').focus();
 }
 
-function claimReward(item) {
-  if (!$('reward').open || !pendingLevels.length || !currentChoices.includes(item) || chosenPerks.has(item) || pickedInCurrentDraft.has(item)) return;
-  const [,name,,effects,apply] = item;
-  chosenPerks.add(item);
-  pickedInCurrentDraft.add(item);
-  for (const [key,value] of Object.entries(effects)) perkTotals[key] = perk(key) + value;
-  apply?.();
-  playTone(587, 0.13, 'triangle', 0.055, 240);
-  bonusPicksLeft = Math.max(0, bonusPicksLeft - 1);
-  if (bonusPicksLeft > 0 && currentChoices.some(c => !chosenPerks.has(c) && !pickedInCurrentDraft.has(c))) {
-    refresh();
-    renderReward();
-    return;
+function finalizeStagedRewards(items) {
+  const names = [];
+  for (const item of items) {
+    const [,name,,effects,apply] = item;
+    chosenPerks.add(item);
+    for (const [key,value] of Object.entries(effects)) perkTotals[key] = perk(key) + value;
+    apply?.();
+    names.push(name);
   }
+  playTone(587, 0.13, 'triangle', 0.055, 240);
   currentChoices = [];
   pickedInCurrentDraft.clear();
   bonusPicksLeft = 0;
@@ -1983,7 +2074,7 @@ function claimReward(item) {
   else {
     $('reward').close();
     refresh();
-    status(name + ' 획득 · ' + (running ? '전투 재개' : done ? '전투 종료' : '상점이 열렸어요.'));
+    status(names.join(', ') + ' 획득 · ' + (running ? '전투 재개' : done ? '전투 종료' : '상점이 열렸어요.'));
     if (running && resumeBattle) {
       updateBattleDefenses(battle);
       const resume = resumeBattle;
@@ -1992,6 +2083,30 @@ function claimReward(item) {
     } else if (!running) { saveCheckpoint(); showWaveOutcome(); }
   }
 }
+
+function claimReward(item) {
+  if (!$('reward').open || !pendingLevels.length || !currentChoices.includes(item) || chosenPerks.has(item)) return;
+  if (bonusPicksLeft >= 2) {
+    const targetPicks = Math.min(2, currentChoices.filter(c => !chosenPerks.has(c)).length);
+    if (pickedInCurrentDraft.has(item)) {
+      pickedInCurrentDraft.delete(item);
+      playTone(340, 0.06, 'sine', 0.04, -60);
+    } else if (pickedInCurrentDraft.size < targetPicks) {
+      pickedInCurrentDraft.add(item);
+      playTone(480, 0.07, 'triangle', 0.045, 110);
+    }
+    renderReward();
+    return;
+  }
+  finalizeStagedRewards([item]);
+}
+
+$('reward-confirm').addEventListener('click', () => {
+  if (!$('reward').open || !pendingLevels.length || bonusPicksLeft < 2) return;
+  const targetPicks = Math.min(2, currentChoices.filter(c => !chosenPerks.has(c)).length);
+  if (pickedInCurrentDraft.size < targetPicks) return;
+  finalizeStagedRewards([...pickedInCurrentDraft]);
+});
 
 $('reward').addEventListener('cancel',event => event.preventDefault());
 $('reward').addEventListener('click',event => {
@@ -3235,7 +3350,16 @@ function rerollShop() {
   renderShop();
 }
 function renderShop() {
-  $('shop-gold').textContent = (wave-1) + ' 웨이브 보급 · 보유 ' + gold + 'G · 기지 ♥ ' + hitPoints + '/' + healthLimit();
+  const nextInterest = Math.min(10, Math.floor(gold / 10));
+  const shopGoldEl = $('shop-gold');
+  shopGoldEl.replaceChildren();
+  const mainGold = document.createElement('span');
+  mainGold.className = 'shop-gold-main';
+  mainGold.textContent = '💰 보유 ' + gold + 'G';
+  const subGold = document.createElement('span');
+  subGold.className = 'shop-gold-sub';
+  subGold.textContent = '다음 이자 +' + nextInterest + 'G (최대 10G) · ♥ ' + hitPoints + '/' + healthLimit();
+  shopGoldEl.append(mainGold, subGold);
   const rCost = rerollCost();
   const rBtn = $('shop-reroll');
   rBtn.textContent = '↻ ' + rCost + 'G';
@@ -3831,14 +3955,20 @@ function finishWave() {
   playTone(hitPoints ? 523 : 196, 0.18, 'triangle', 0.06, hitPoints ? 260 : -80);
   if (done) awardBlueprints();
   let cardGrantNote = '';
+  let interestNote = '';
   if (hitPoints > 0) {
+    const interest = Math.min(10, Math.floor(gold / 10));
+    if (interest > 0) {
+      gold += interest;
+      interestNote = ' (이자 +' + interest + 'G)';
+    }
     const grantedCard = pickCard([...trapCards, ...towerCards]);
     stock[grantedCard]++;
     cardGrantNote = ' · ' + tiles[grantedCard].name + ' 카드 +1';
   }
   const topTower = [...battle.towers].filter(t => !t.tile.boost).sort((a,b) => (b.tile.damage ?? 0) - (a.tile.damage ?? 0))[0];
   const highlight = topTower ? ' · 주력 ' + topTower.tile.name : ' · Lv.' + playerLevel;
-  const result = wave + '웨이브 완료 · 처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G' + cardGrantNote + highlight;
+  const result = wave + '웨이브 완료 · 처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G' + interestNote + cardGrantNote + highlight;
   if (!done) nextWave();
   if (!hitPoints) pendingLevels = [];
   refresh();
