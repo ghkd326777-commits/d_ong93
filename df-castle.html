@@ -24,7 +24,8 @@
   --purple:#c3b2ff;
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html,body{width:100%;max-width:100%;height:100%;margin:0;overflow:hidden;overflow-x:clip;overscroll-behavior:none}
+main{max-width:100%;overflow-x:clip}
 body{
   background:radial-gradient(ellipse at 50% 0,#1b2b3e 0%,var(--bg) 72%);
   color:var(--ink);
@@ -288,10 +289,10 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
   box-shadow:0 0 0 1px rgba(124,232,196,.25);
 }
 .status-bar #reward-reopen{
-  background:linear-gradient(180deg,#ffe6a8,#e5aa4c);
-  border-color:#fff0c2;
-  color:#261b10;
-  font-weight:900;
+  background:linear-gradient(180deg,#4a3016,#2c1c0d)!important;
+  border-color:#ffd67a!important;
+  color:#ffea9f!important;
+  font-weight:900!important;
   box-shadow:0 0 0 1px rgba(255,214,122,.35);
 }
 
@@ -860,6 +861,112 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 }
 .card[data-type=tower] .card-tag{color:#ffdf9e}
 
+
+.offer[data-discount="20"]{border-color:#9e8349;background:linear-gradient(180deg,rgba(255,214,122,.08),var(--surface-2) 65%)}
+.offer[data-discount="50"]{border-color:#49967e;background:linear-gradient(180deg,rgba(124,232,196,.11),var(--surface-2) 65%)}
+.map-badge{
+  display:inline-block;
+  margin-left:5px;
+  padding:1px 5px;
+  border-radius:99px;
+  font-size:.63rem;
+  font-weight:900;
+  vertical-align:middle;
+}
+.map-badge[data-kind="hard"]{color:#2b1b12;background:#ffb478}
+.map-badge[data-kind="trial"]{color:#0d2824;background:var(--mint)}
+.card{gap:1px;padding:3px 2px 3px}
+.card-tag{left:2px;top:2px;font-size:clamp(7.5px,2.1vw,9.5px);padding:1px 3px}
+.card-count{right:2px;top:2px;font-size:clamp(8.5px,2.4vw,10.5px);padding:1px 3px}
+.card-name{font-size:clamp(10px,3vw,12.5px)}
+.modal-head{padding-bottom:8px;margin-bottom:4px}
+.modal-actions{margin-top:14px;gap:8px}
+.result-stats{gap:7px;margin:12px 0}
+.perk-item{gap:10px;padding:8px 10px}
+
+
+main:not(.home) header,
+main:not(.home) .map-guide,
+main:not(.home) .status-bar,
+main:not(.home) .command-row{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+main:not(.home) h1{
+  min-width:0;
+  flex:0 1 auto;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:clamp(15.5px,4.5vw,21px);
+}
+main:not(.home) .phase{
+  flex:none;
+  padding:2px 6px;
+  font-size:clamp(10px,2.7vw,11.5px);
+}
+main:not(.home) .top-actions{
+  flex:none;
+  gap:3px;
+}
+main:not(.home) .top-actions button{
+  min-width:0;
+  padding:2px 6px;
+  font-size:clamp(10.5px,2.9vw,12.5px);
+}
+main:not(.home) #sound{
+  min-width:28px;
+  padding-inline:3px;
+}
+main:not(.home) .map-guide span,
+main:not(.home) .map-guide strong{
+  min-width:0;
+  white-space:nowrap;
+}
+main:not(.home) .map-guide #distance{
+  flex:none;
+}
+main:not(.home) .status-bar{
+  height:32px;
+  min-height:32px;
+  gap:4px;
+  padding:2px 6px;
+  overflow:hidden;
+}
+main:not(.home) .status-bar .status{
+  flex:1 1 0;
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+main:not(.home) .status-bar button{
+  flex:0 0 auto;
+  min-width:0;
+  min-height:24px;
+  padding-inline:6px;
+  font-size:clamp(10px,2.7vw,11.5px);
+}
+main:not(.home) .command-row{
+  grid-template-columns:minmax(0,1fr) clamp(64px,19vw,88px);
+  gap:5px;
+}
+main:not(.home) .info-panel,
+main:not(.home) .info-layout,
+main:not(.home) .info-layout > div{
+  min-width:0;
+}
+main:not(.home) .info-layout h2,
+main:not(.home) .info-layout p{
+  overflow-wrap:anywhere;
+}
+main:not(.home) .start{
+  min-width:0;
+  padding-inline:4px;
+  font-size:clamp(11px,3vw,13px);
+}
+
 </style>
 </head>
 <body>
@@ -900,7 +1007,7 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
       <div><dt>길과 카드 배치</dt><dd>매 판 무작위 방어 카드 4장으로 시작해요. 길 위에는 함정, 길 밖에는 타워를 끌어 놓으세요. 놓은 길이나 타워를 다시 누르면 회전하고, 설치된 타워는 드래그해 빈 칸으로 옮길 수 있어요. 같은 타워나 함정을 겹쳐 놓으면 카드 1장을 써서 레벨을 올려요.</dd></div>
       <div><dt>웨이브 방어</dt><dd>적은 입구에서 출구까지 최단경로로 와요. 웨이브 사이에 수리·구매·강화를 할 수 있어요. 전투 도중에 닫으면 해당 웨이브 준비 상태로 돌아와요.</dd></div>
       <div><dt>레벨업과 무한 모드</dt><dd>적을 처치해 레벨이 오르면 보상 3개 중 하나를 골라요. 50웨이브를 클리어하면 현재 배치로 무한 모드에 도전할 수 있어요.</dd></div>
-      <div><dt>설계도</dt><dd>완료한 정규전 10웨이브마다 2장, 정규전 클리어 시 추가 4장을 얻어요. 무한 모드는 5웨이브를 더 막을 때마다 3장씩 늘어요. 설계도는 결과가 나올 때 지급돼요.</dd></div>
+      <div><dt>설계도와 업적</dt><dd>완료한 정규전 10웨이브마다 2장, 정규전 클리어 시 추가 4장을 얻고, 무한 모드는 5웨이브마다 3장씩 늘어요. 설계도와 업적 보상은 게임이 종료될 때 일괄 정산돼요.</dd></div>
     </dl>
     <div class="help-tools"><button id="lesson-replay" type="button">첫 판 안내 켜기</button><p id="help-feedback" class="home-copy" role="status"></p></div>
   </section>
@@ -1164,7 +1271,8 @@ const tiles = [
   {name:'공명판', fx:'resonance', type:'trap', damage:16, resonance:.45, cooldown:1.7, tint:'#b6a2ff', note:'인접 함정당 피해 +45% · 최대 2개'},
   {name:'철쇄판', fx:'shred', type:'trap', shred:3.8, armorBreak:.70, cooldown:.45, tint:'#bfe1ff', note:'장갑의 피해 감소 효과 70% 약화'},
   {name:'관통포', fx:'beam', type:'tower', range:5, damage:11, cooldown:1.7, pierce:true, longShot:.45, tint:'#ffe0a4', note:'정면 관통 · 4칸부터 피해 +45%'},
-  {name:'박격포', fx:'mortar', type:'tower', range:4, minRange:2, damage:19, cooldown:1.9, splash:.65, tint:'#ffaf88', note:'정면 2~4칸 · 인접 적에 피해 65%'}
+  {name:'박격포', fx:'mortar', type:'tower', range:4, minRange:2, damage:19, cooldown:1.9, splash:.65, tint:'#ffaf88', note:'정면 2~4칸 · 인접 적에 피해 65%'},
+  {name:'산탄포', fx:'scatter', type:'tower', range:2, pellets:3, damage:9, cooldown:1.15, tint:'#ffba78', note:'정면 2칸 · 3발 부채꼴 산탄'}
 ];
 const unitTypes = {
   normal:{name:'일반', hp:24, speed:1, armor:1, gold:3, xp:2, leak:1, tint:'#ff947f'},
@@ -1235,9 +1343,9 @@ function recordClear(number) {
 
 const trapLimit = 4;
 const maxHealth = 20, startingGold = 16, maxLevel = 5;
-const prices = [0,0,0,0,12,13,15,16,20,18,14,17,13,21,20,18,15,14,22,22];
+const prices = [0,0,0,0,12,13,15,16,20,18,14,17,13,21,20,18,15,14,22,22,17];
 const previousCardCount = 16;
-const trapCards = [4,5,6,10,11,12,16,17], towerCards = [7,8,9,13,14,15,18,19];
+const trapCards = [4,5,6,10,11,12,16,17], towerCards = [7,8,9,13,14,15,18,19,20];
 const roadCards = [0,1,2,3], handSize = 4;
 const pickCard = pool => pool[Math.floor(randomForRun()*pool.length)];
 let stock = tiles.map(()=>0), offers = [], handPage = 0, shopRerolls = 0;
@@ -1287,7 +1395,9 @@ const workshopCosts = [2,4,7];
 const masteryRanks = [
   {key:'trap', name:'함정 연구', stat:'피해형 함정 피해', requirement:'가시 단조 3단계', unlock:() => workshopProfile.levels.spike >= workshopCosts.length},
   {key:'tower', name:'타워 연구', stat:'모든 타워 피해', requirement:'포신 제련 3단계', unlock:() => workshopProfile.levels.tower >= workshopCosts.length},
-  {key:'gold', name:'전리품 회수', stat:'적 처치 기본 골드', requirement:'정규전 첫 클리어', unlock:() => bestWave >= campaignLength}
+  {key:'gold', name:'전리품 회수', stat:'적 처치 기본 골드', requirement:'정규전 첫 클리어', unlock:() => bestWave >= campaignLength},
+  {key:'critChance', name:'급소 포착', stat:'치명타 확률', requirement:'포신 제련 2단계', unlock:() => workshopProfile.levels.tower >= 2},
+  {key:'critDamage', name:'치명타 단련', stat:'치명타 추가 피해', requirement:'가시 단조 2단계', unlock:() => workshopProfile.levels.spike >= 2}
 ];
 let workshopTab = 'basic';
 let goldCarry = 0;
@@ -1413,6 +1523,7 @@ function workshopBonus(key) {
 }
 
 function awardBlueprints() {
+  if (!done) return;
   const regular = 2*Math.floor(Math.min(clearedWave,campaignLength)/10);
   const clearBonus = clearedWave >= campaignLength ? 4 : 0;
   const endlessBonus = 3*Math.floor(Math.max(0,clearedWave-campaignLength)/5);
@@ -1428,11 +1539,11 @@ function awardBlueprints() {
   const first = qualifies && !workshopProfile.trialBonuses[mapId];
   if (first) workshopProfile.trialBonuses[mapId] = activeRunId;
   if (qualifies && workshopProfile.trialBonuses[mapId] === activeRunId) trialReward = trialClearBonus;
-  if (!baseAward && !first) return;
+  const achGained = creditAchievementRewards();
+  if (!baseAward && !first && !achGained) return;
   workshopProfile.balance += baseAward + (first ? trialClearBonus : 0);
   if (baseAward) workshopProfile.award = {id:activeRunId,amount:reached};
   saveWorkshop();
-  creditAchievementRewards();
 }
 
 function renderWorkshop() {
@@ -1501,7 +1612,6 @@ function showHome(view = 'menu') {
   $('game').hidden = true;
   $('home').hidden = false;
   if (canStoreWorkshop) workshopProfile = loadWorkshop();
-  creditPastTrials();
   for (const id of ['menu','workshop','help','achievements']) $(id).hidden = id !== view;
   bestWave = Math.max(bestWave,readBest());
   $('menu-record').textContent = '최고 클리어 ' + bestWave + ' · 설계도 ' + workshopProfile.balance + '장';
@@ -1617,7 +1727,10 @@ const perkPool = [
   [2,'장갑 균열','철쇄판 효과 지속 +1초 · 철쇄판 1장', {shredTime:1},()=>giveCards([17])],
   [3,'집중 포격','박격포의 폭발 피해 비율 +20%p · 박격포 1장', {mortarSplash:.20},()=>giveCards([19])],
   [4,'긴 사선','관통포 원거리 보너스 +30%p · 관통포 1장', {farShot:.30},()=>giveCards([18])],
-  [5,'공성 사령부','관통포 사거리 +1칸 · 박격포 발사 간격 −20% · 두 카드 각 1장', {cannonRange:1,mortarRate:.20},()=>giveCards([18,19])]
+  [5,'공성 사령부','관통포 사거리 +1칸 · 박격포 발사 간격 −20% · 두 카드 각 1장', {cannonRange:1,mortarRate:.20},()=>giveCards([18,19])],
+  [1,'산탄 보급','산탄포 카드 1장 획득', {},()=>giveCards([20])],
+  [2,'다연장 산탄','산탄포 투사체 +1발 · 산탄포 카드 1장', {scatterPellets:1},()=>giveCards([20])],
+  [4,'폭풍 산탄포','산탄포 발사 간격 −25% · 투사체 +1발 · 산탄포 카드 1장', {scatterRate:.25,scatterPellets:1},()=>giveCards([20])]
 ];
 const maxPlayerLevel = 20;
 const chosenPerks = new Set();
@@ -1647,6 +1760,7 @@ function gainXp(amount) {
     pendingLevels.push(++playerLevel);
   }
   if (playerLevel === maxPlayerLevel) xp = 0;
+  recordMaxLv(playerLevel);
 }
 
 const perkRequiredCards = {
@@ -1655,7 +1769,8 @@ const perkRequiredCards = {
   '연쇄 기습':[5,6],'혹한 지대':[6],
   '붉은 관통선':[8],'심연의 덫':[4],'역류 기관':[9],
   '진동 증폭':[16],'장갑 균열':[17],'집중 포격':[19],
-  '긴 사선':[18],'공성 사령부':[18,19]
+  '긴 사선':[18],'공성 사령부':[18,19],
+  '산탄 보급':[20],'다연장 산탄':[20],'폭풍 산탄포':[20]
 };
 
 function perkFieldFactor(item) {
@@ -1706,7 +1821,8 @@ const rewardArtByName = {
   '포화 진지':'banner','철갑 분쇄':17,'혹한 지대':6,'불굴의 기지':'heart',
   '붉은 관통선':8,'심연의 덫':4,'역류 기관':9,'전선 총동원':'banner',
   '연계 부품':'trap','진동 증폭':16,'장갑 균열':17,'집중 포격':19,
-  '긴 사선':18,'공성 사령부':'banner'
+  '긴 사선':18,'공성 사령부':'banner',
+  '산탄 보급':20,'다연장 산탄':20,'폭풍 산탄포':20
 };
 
 function drawRewardArt(context,item,rank) {
@@ -1940,7 +2056,8 @@ const artSwatches = {
   resonance:['#b99aff','#644b98'],shred:['#91ccff','#426d98'],shot:['#d2a367','#79512e'],
   beam:['#75ead0','#338273'],shock:['#de93ee','#754b9b'],sniper:['#ffd58b','#97662e'],
   pulse:['#b5abff','#615ba6'],relay:['#87caff','#4a76ad'],cannon:['#e8b26b','#8f5a32'],
-  mortar:['#ffae7c','#a1533e']
+  mortar:['#ffae7c','#a1533e'],
+  scatter:['#ffba78','#9e522b']
 };
 const spriteCache = new Map();
 
@@ -2042,6 +2159,12 @@ function paintTowerModel(pixel,name,rotation) {
       dot(edge,17,6,5,3); dot(light,17,6,4,1); dot(ink,20,7,2,2);
       dot(steel,10,14,6,3); dot(edge,10,14,5,1);
       dot(accent,6,15,3,4); dot(light,6,15,3,1);
+      break;
+    case 'scatter': // Twin-flared scatter barrels on reinforced mount.
+      dot(ink,11,6,10,12); dot(steel,12,7,6,10);
+      dot(edge,16,7,6,2); dot(accent,17,8,5,1); dot(light,21,8);
+      dot(edge,16,14,6,2); dot(accent,17,15,5,1); dot(light,21,15);
+      dot(accent,8,9,3,6); dot(light,9,10,1,4);
       break;
   }
 }
@@ -2320,7 +2443,14 @@ function damageTo(state,unit,tile,power) {
   const weakened = unit.shredded > state.time ? unit.armorBreak : 0;
   const armor = tower && perk('pierceArmor') ? 1 : baseArmor + (1-baseArmor)*weakened;
   const trapGuard = tower ? 0 : unit.data.trapGuard ?? 0;
-  unit.hp -= power * armor * (1 + marked + synergy) * (1-trapGuard);
+  const critChance = (activeMastery.critChance ?? 0) / 10000;
+  const isCrit = critChance > 0 && randomForRun() < critChance;
+  const critMult = isCrit ? (1.5 + (activeMastery.critDamage ?? 0) / 10000) : 1;
+  unit.hp -= power * armor * (1 + marked + synergy) * (1 - trapGuard) * critMult;
+  if (isCrit && unit.hp <= 0) {
+    // subtle crit visual cue via hit flash
+    unit.hit = state.time + .14;
+  }
 }
 
 function tickPoison(state,unit,onMire) {
@@ -2353,15 +2483,17 @@ function paint() {
   const aim = movingPiece ? (canMoveTower(drag.fromCell,previewCell) ? previewCell : drag.fromCell)
     : selectedCell>=0 && selected ? selectedCell : previewCell;
   if (!running && rangedTile?.range && aim >= 0 && (selected || canPlace(aim))) {
-    for (const index of towerCells(aim, selected?.facing ?? facing, rangedTile)) {
+    const aimedCells = towerCells(aim, selected?.facing ?? facing, rangedTile);
+    const hitsRoad = aimedCells.some(c => Boolean(map[c]));
+    for (const index of aimedCells) {
       const [x,y] = center(index);
-      ctx.fillStyle = 'rgba(124,232,196,.22)';
+      ctx.fillStyle = hitsRoad ? 'rgba(124,232,196,.26)' : 'rgba(255,214,122,.16)';
       ctx.fillRect(x-11,y-11,22,22);
-      ctx.strokeStyle = '#8ef5d6';
+      ctx.strokeStyle = hitsRoad ? '#8ef5d6' : '#ffd67a';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x-10,y-10,20,20);
       ctx.lineWidth = 1;
-      ctx.fillStyle = '#bfffea';
+      ctx.fillStyle = hitsRoad ? '#bfffea' : '#fff0bd';
       ctx.fillRect(x-1,y-1,2,2);
     }
   }
@@ -2520,12 +2652,13 @@ function paint() {
         ctx.strokeStyle = '#ffade6';
         ctx.strokeRect(x-radius-3,y-radius-2,radius*2+6,radius*2+4);
       }
-      ctx.fillStyle = '#172130';
-      const bar = unit.data.boss ? 20 : 10;
-      const barY = y-radius-(unit.data.boss ? 6 : 3);
-      ctx.fillRect(x-bar/2,barY,bar,2);
-      ctx.fillStyle = unit.data.boss ? '#ff8e8e' : '#ffbca3';
-      ctx.fillRect(x-bar/2,barY,Math.ceil(bar*unit.hp/unit.data.hp),2);
+      const bar = unit.data.boss ? 22 : 11;
+      const barH = unit.data.boss ? 3 : 2;
+      const barY = y-radius-(unit.data.boss ? 7 : 3);
+      ctx.fillStyle = '#0c1118';
+      ctx.fillRect(x-bar/2-1,barY-1,bar+2,barH+2);
+      ctx.fillStyle = unit.data.boss ? '#ff7a84' : '#ffbca3';
+      ctx.fillRect(x-bar/2,barY,Math.ceil(bar*Math.max(0,unit.hp)/unit.data.hp),barH);
     }
     paintEffects(battle);
   }
@@ -2553,8 +2686,17 @@ function updatePreview(proposed = null) {
       const card = tiles[selectedCard];
       const merging = legal ? mergeTarget(previewCell,card) : null;
       hint.dataset.merge = String(Boolean(merging));
-      hint.textContent = !legal ? '이 칸에 놓을 수 없어요'
-        : merging ? '합성 · 레벨 ' + (merging.level+1) : card.range ? '설치 가능 · 사거리 ' + pieceStats({card:selectedCard,level:1}).range + '칸' : '설치 가능';
+      if (!legal) {
+        hint.textContent = '이 칸에 놓을 수 없어요';
+      } else if (merging) {
+        hint.textContent = '합성(0G · 카드 1장) → Lv.' + (merging.level+1);
+      } else if (card.range) {
+        const stats = pieceStats({card:selectedCard,level:1});
+        const onRoad = towerCells(previewCell, facing, stats).some(c => Boolean(map[c]));
+        hint.textContent = '사거리 ' + stats.range + '칸 · ' + (onRoad ? '길 타격 가능' : '회전해 길 방향 맞추기');
+      } else {
+        hint.textContent = '설치 가능';
+      }
     }
   }
   paint();
@@ -2589,6 +2731,7 @@ function refresh() {
   if (boss) $('boss-banner').title = boss.note;
   const editing = !running && !done;
   setText('map-name',terrain.name + (challengeActive ? ' · 도전' : ''));
+  document.querySelector('.board-panel')?.style.setProperty('border-color', terrain.palette?.[2] ?? 'var(--line)');
   const options = cells.filter((_,i)=> i !== entrance && i !== exit && !terrain.walls.has(i) &&
     (editing || map[i] || installed.has(i)));
   if (options.length && !options.some(cell=>cell.tabIndex === 0)) {
@@ -2617,6 +2760,8 @@ function refresh() {
   });
   renderInfo();
   renderLesson();
+  if (document.documentElement.scrollLeft) document.documentElement.scrollLeft = 0;
+  if (document.body.scrollLeft) document.body.scrollLeft = 0;
 }
 
 function status(text,warning = false) {
@@ -2975,6 +3120,7 @@ function pieceStats(piece) {
   if (tile.shred) { tile.shred += bonus*.7 + perk('shredTime'); tile.armorBreak = Math.min(.95, tile.armorBreak + bonus*.08); }
   if (tile.longShot) { tile.longShot += perk('farShot'); tile.range += perk('cannonRange'); }
   if (tile.splash) { tile.splash += perk('mortarSplash'); tile.cooldown *= 1-perk('mortarRate'); }
+  if (tile.pellets) { tile.pellets += perk('scatterPellets'); tile.cooldown *= 1 - perk('scatterRate'); }
   if (tile.blast) tile.cooldown *= 1 - bonus*.12;
   if (tile.damage) tile.damage *= 1 + activeMastery[tile.type]/10000;
   if (tile.type === 'trap' && tile.cooldown && perk('trapCooldown')) tile.cooldown *= 1 - perk('trapCooldown');
@@ -3064,6 +3210,7 @@ function renderShop() {
     if (!offer) return;
     const row = document.createElement('div');
     row.className = 'offer';
+    if (offer.discount) row.dataset.discount = String(offer.discount);
     const info = document.createElement('div');
     const title = document.createElement('strong');
     const detail = document.createElement('small');
@@ -3532,7 +3679,8 @@ function simulate(state) {
     if (tower.tile.pierce) {
       pushEffect(state,'beam',center(tower.index),center(tower.line.at(-1)),tower.tile.tint,.16);
     }
-    for (const target of tower.tile.pierce || tower.tile.wide ? targets : targets.slice(0,1)) {
+    const hitList = tower.tile.pierce || tower.tile.wide ? targets : targets.slice(0, tower.tile.pellets ?? 1);
+    for (const target of hitList) {
       const targetCell = unitCell(state,target);
       const far = tower.tile.longShot && cellDistance(tower.index,targetCell) >= 4;
       hit(state,target,tower.tile,center(tower.index),far ? 1+tower.tile.longShot : 1);
@@ -3868,9 +4016,23 @@ function renderMapPicker() {
     preview.width = width*4;
     preview.height = height*4;
     preview.setAttribute('aria-hidden','true');
-    name.textContent = details.name;
     const available = mapUnlocked(id);
     const cleared = clearedMaps().includes(id);
+    name.textContent = details.name;
+    if (details.hard) {
+      const hb = document.createElement('span');
+      hb.className = 'map-badge';
+      hb.dataset.kind = 'hard';
+      hb.textContent = '고난도';
+      name.append(hb);
+    }
+    if (cleared) {
+      const tb = document.createElement('span');
+      tb.className = 'map-badge';
+      tb.dataset.kind = 'trial';
+      tb.textContent = '도전 가능';
+      name.append(tb);
+    }
     button.disabled = !available;
     text.textContent = available ? details.description : '잠김 · 이전 전장 50웨이브 클리어';
 
@@ -4051,7 +4213,10 @@ const achievements = [
   ['고난도 정복','고난도 전장 2곳의 도전 클리어',p=>p.hardTrials>=2,5],
   ['여덟 전장의 수호자','모든 전장 클리어',p=>p.clears===mapOrder.length,6],
   ['도전 순례','서로 다른 전장 3곳의 도전 클리어',p=>p.trials>=3,3],
-  ['불굴의 연대기','무한 모드 90웨이브 클리어',p=>p.highest>=90,6]
+  ['불굴의 연대기','무한 모드 90웨이브 클리어',p=>p.highest>=90,6],
+  ['노련한 지휘관','플레이어 레벨 10 달성',p=>p.maxLv>=10,2],
+  ['강화된 진지','기초 설계도 강화 누적 6단계 달성',p=>p.wsSteps>=6,3],
+  ['숙련의 길','반복 숙련 레벨 누적 5 달성',p=>p.masterySum>=5,4]
 ];
 
 let mapProgress = Object.fromEntries(mapOrder.map(id=>[id,{regular:0,trial:0}]));
@@ -4141,19 +4306,36 @@ function recordMergeLevel(level) {
   catch { /* Retain the record for the current tab. */ }
 }
 
+
+let maxLvRecord = 1;
+const maxLvRecordKey = 'defense-castle-max-lv-v1';
+function readMaxLv() {
+  try {
+    const v = Number(localStorage.getItem(maxLvRecordKey));
+    if (Number.isSafeInteger(v) && v >= 1) maxLvRecord = Math.max(maxLvRecord, v);
+  } catch {}
+  return Math.max(maxLvRecord, playerLevel);
+}
+function recordMaxLv(lv) {
+  maxLvRecord = Math.max(maxLvRecord, lv);
+  try { localStorage.setItem(maxLvRecordKey, String(maxLvRecord)); } catch {}
+}
+
 function progressStats() {
+  const wsSteps = Object.values(workshopProfile?.levels ?? {}).reduce((a,b) => a + (b||0), 0);
+  const masterySum = Object.values(workshopProfile?.mastery ?? {}).reduce((a,b) => a + (b||0), 0);
   return {highest:Math.max(bestWave,...Object.values(mapProgress).flatMap(item=>[item.regular,item.trial])),
     clears:clearedMaps().length,
     regularClears:clearedMaps().filter(id=>!battleMaps[id].hard).length,
     regularTrials:mapOrder.filter(id=>!battleMaps[id].hard && mapProgress[id].trial>=campaignLength).length,
     merge:readMergeLevel(),labyrinth:mapProgress.labyrinth.regular,throne:mapProgress.throne.regular,
     hardTrials:mapOrder.filter(id=>battleMaps[id].hard && mapProgress[id].trial>=campaignLength).length,
-    trials:mapOrder.filter(id=>mapProgress[id].trial >= campaignLength).length};
+    trials:mapOrder.filter(id=>mapProgress[id].trial >= campaignLength).length,
+    maxLv:readMaxLv(),wsSteps,masterySum};
 }
 
 function renderAchievements() {
   syncMapProgress();
-  creditAchievementRewards();
   const profile = progressStats();
   const reached = achievements.filter(item=>item[2](profile)).length;
   setText('achievements-count','달성 ' + reached + ' / ' + achievements.length + ' (' + Math.round(100*reached/achievements.length) + '%) · 전장 클리어 ' + profile.clears + '/' + mapOrder.length);
