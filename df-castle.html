@@ -1490,7 +1490,7 @@ const tiles = [
   {name:'얼음판', fx:'ice', type:'trap', freeze:1.0, cooldown:4.6, tint:'#b5eaff', note:'1초 동결'},
   {name:'연사포', fx:'shot', type:'tower', range:2, damage:8, cooldown:.52, tint:'#e8cf87', note:'정면 2칸'},
   {name:'레이저', fx:'beam', type:'tower', range:3, damage:13, cooldown:1.45, pierce:true, tint:'#6cf1d7', note:'정면 3칸 관통'},
-  {name:'충격기', fx:'shock', type:'tower', range:1, damage:7, cooldown:2.9, push:true, tint:'#f3abef', note:'정면 1칸 밀기'},
+  {name:'충격기', fx:'shock', type:'tower', range:1, damage:7, cooldown:2.9, push:1, tint:'#f3abef', note:'정면 1칸의 적을 밀어냄 · 강화 시 밀기 거리 증가, 발사 간격 감소'},
   {name:'독판', fx:'poison', type:'trap', damage:10, poison:2.6, cooldown:.25, tint:'#a3e777', note:'초당 독 피해 · 늪에서 독 유지'},
   {name:'폭발판', fx:'blast', type:'trap', damage:29, blast:true, cooldown:2.65, tint:'#ff9b65', note:'밟으면 주변 1칸 폭발'},
   {name:'표식판', fx:'mark', type:'trap', mark:3.4, cooldown:.38, tint:'#ffc1df', note:'타워 피해 +15% · 저격 +45%'},
@@ -3426,15 +3426,15 @@ function pieceStats(piece) {
   if (tile.type === 'tower') {
     const laser = piece.card === 8;
     const routeBonus = path.length && path.length - 1 <= 12 ? perk('shortRoute') : 0;
+    if (tile.push) {
+      tile.push += bonus * .25 + perk('push');
+      tile.cooldown = (tile.cooldown - bonus * .18) * (1 - perk('pushRate'));
+    }
     if (tile.damage) {
       tile.damage = Math.round(tile.damage * (1 + bonus * .42 + perk('towerDamage') + workshopBonus('tower')/100 + routeBonus + (laser ? perk('laserDamage') : 0) + (piece.card === 7 ? perk('rapidDamage') : 0)));
       tile.cooldown *= (1 - perk('towerRate')) * (1 - (piece.card === 7 ? perk('rapid') : 0));
     }
     if (laser) tile.range += perk('laserRange');
-    if (tile.push) {
-      tile.push = 1 + perk('push');
-      tile.cooldown *= 1 - perk('pushRate');
-    }
   }
   if (tile.type === 'trap' && tile.damage) {
     const spikeBonus = tile.fx === 'spike' ? perk('spikeDamage') + workshopBonus('spike')/100 : 0;
@@ -3465,6 +3465,7 @@ function pieceStats(piece) {
 }
 
 function effectDescription(tile) {
+  if (tile.push) return '밀기 ' + tile.push + '칸 · 간격 ' + Number(tile.cooldown.toFixed(2)) + '초 · 피해 ' + Number(tile.damage.toFixed(2));
   if (tile.boost) return '공격 간격 −' + Math.round(tile.boost*100) + '%';
   if (tile.shred) return '장갑 약화 ' + Number(tile.shred.toFixed(2)) + '초';
   if (tile.mark) return '표식 ' + Number(tile.mark.toFixed(2)) + '초';
@@ -3709,9 +3710,8 @@ function renderInfo() {
       detail = directionNames[(piece.facing+1)%4] + footprint + ' · ' + effectDescription(tile);
       if (tile.longShot) detail += ' · 4칸부터 +' + Math.round(tile.longShot*100) + '%';
       if (tile.splash) detail += ' · 범위 피해 ' + Math.round(tile.splash*100) + '%';
-      if (tile.cooldown) detail += ' · 간격 ' + Number(tile.cooldown.toFixed(2)) + '초';
+      if (tile.cooldown && !tile.push) detail += ' · 간격 ' + Number(tile.cooldown.toFixed(2)) + '초';
       if (tile.pierce) detail += ' · 관통';
-      if (tile.push) detail += ' · 밀기 ' + tile.push + '칸';
       const amp = [...installed.entries()].reduce((best,[idx,sup]) => {
         const sTile = pieceStats(sup);
         return sTile.boost && towerCells(idx,sup.facing,sTile).includes(selectedCell) ? Math.max(best,sTile.boost) : best;
