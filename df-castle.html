@@ -853,10 +853,11 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
   top:3px;
   padding:1px 3px;
   border-radius:3px;
-  background:rgba(13,20,29,.82);
-  color:var(--mint);
-  font-size:clamp(8px,2.3vw,10px);
-  font-weight:800;
+  background:rgba(13,20,29,.68);
+  color:var(--muted);
+  opacity:.82;
+  font-size:clamp(7.5px,2vw,9px);
+  font-weight:700;
   line-height:1.05;
 }
 .card[data-type=tower] .card-tag{color:#ffdf9e}
@@ -965,6 +966,25 @@ main:not(.home) .start{
   min-width:0;
   padding-inline:4px;
   font-size:clamp(11px,3vw,13px);
+}
+
+
+.board-frame[data-shake="boss"]{animation:boss-shake .28s ease-out}
+.board-frame[data-shake="crit"]{animation:crit-shake .14s ease-out}
+@keyframes boss-shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-3px,1px)}
+  45%{transform:translate(3px,-2px)}
+  70%{transform:translate(-2px,-1px)}
+  85%{transform:translate(2px,1px)}
+}
+@keyframes crit-shake{
+  0%,100%{transform:translate(0,0)}
+  35%{transform:translate(2px,-1px)}
+  70%{transform:translate(-2px,1px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .board-frame[data-shake="boss"],.board-frame[data-shake="crit"]{animation:none!important}
 }
 
 </style>
@@ -1730,7 +1750,8 @@ const perkPool = [
   [5,'공성 사령부','관통포 사거리 +1칸 · 박격포 발사 간격 −20% · 두 카드 각 1장', {cannonRange:1,mortarRate:.20},()=>giveCards([18,19])],
   [1,'산탄 보급','산탄포 카드 1장 획득', {},()=>giveCards([20])],
   [2,'다연장 산탄','산탄포 투사체 +1발 · 산탄포 카드 1장', {scatterPellets:1},()=>giveCards([20])],
-  [4,'폭풍 산탄포','산탄포 발사 간격 −25% · 투사체 +1발 · 산탄포 카드 1장', {scatterRate:.25,scatterPellets:1},()=>giveCards([20])]
+  [4,'폭풍 산탄포','산탄포 발사 간격 −25% · 투사체 +1발 · 산탄포 카드 1장', {scatterRate:.25,scatterPellets:1},()=>giveCards([20])],
+  [2,'보급 인맥','상점 새로고침 비용 −2G', {rerollDiscount:2}]
 ];
 const maxPlayerLevel = 20;
 const chosenPerks = new Set();
@@ -2447,9 +2468,9 @@ function damageTo(state,unit,tile,power) {
   const isCrit = critChance > 0 && randomForRun() < critChance;
   const critMult = isCrit ? (1.5 + (activeMastery.critDamage ?? 0) / 10000) : 1;
   unit.hp -= power * armor * (1 + marked + synergy) * (1 - trapGuard) * critMult;
-  if (isCrit && unit.hp <= 0) {
-    // subtle crit visual cue via hit flash
-    unit.hit = state.time + .14;
+  if (isCrit) {
+    unit.hit = state.time + .15;
+    if (tower && power >= 18) triggerBoardShake('crit');
   }
 }
 
@@ -2459,6 +2480,18 @@ function tickPoison(state,unit,onMire) {
   damageTo(state,unit,unit.poison.tile,unit.poison.tile.damage*fixedStep);
 }
 
+
+
+function triggerBoardShake(kind = 'crit') {
+  if (reducedMotion) return;
+  const frame = $('frame');
+  if (!frame) return;
+  delete frame.dataset.shake;
+  void frame.offsetWidth;
+  frame.dataset.shake = kind;
+  clearTimeout(frame._shakeTimer);
+  frame._shakeTimer = setTimeout(() => { delete frame.dataset.shake; }, kind === 'boss' ? 300 : 160);
+}
 
 function paint() {
   const candidate = candidateBoard();
@@ -2731,7 +2764,11 @@ function refresh() {
   if (boss) $('boss-banner').title = boss.note;
   const editing = !running && !done;
   setText('map-name',terrain.name + (challengeActive ? ' · 도전' : ''));
-  document.querySelector('.board-panel')?.style.setProperty('border-color', terrain.palette?.[2] ?? 'var(--line)');
+  const panel = document.querySelector('.board-panel');
+  if (panel) {
+    panel.style.setProperty('border-color', terrain.palette?.[2] ?? 'var(--line)');
+    panel.style.setProperty('box-shadow', 'inset 0 1px 0 rgba(255,255,255,.04), 0 0 0 1px ' + (terrain.palette?.[0] ?? 'transparent'));
+  }
   const options = cells.filter((_,i)=> i !== entrance && i !== exit && !terrain.walls.has(i) &&
     (editing || map[i] || installed.has(i)));
   if (options.length && !options.some(cell=>cell.tabIndex === 0)) {
@@ -3181,7 +3218,7 @@ function makeOffer(card) {
 }
 
 function rerollCost() {
-  return 6 + Math.floor(Math.max(0, wave - 1) / 10) * 2 + shopRerolls * 3;
+  return Math.max(2, 6 + Math.floor(Math.max(0, wave - 1) / 10) * 2 + shopRerolls * 3 - perk('rerollDiscount'));
 }
 
 function rerollShop() {
@@ -3330,6 +3367,9 @@ function renderInfo() {
         return sTile.boost && towerCells(idx,sup.facing,sTile).includes(selectedCell) ? Math.max(best,sTile.boost) : best;
       },0);
       if (amp) detail += ' · 증폭 −' + Math.round(amp*100) + '%';
+      if (tile.pellets) detail += ' · 산탄 ' + tile.pellets + '발';
+      const critPct = Math.round(((activeMastery?.critChance ?? 0) / 10000) * 100);
+      if (critPct > 0) detail += ' · 치명 ' + critPct + '%';
     } else if (piece) {
       detail = effectDescription(tile);
       if (tile.blast) detail += ' · 주변 1칸';
@@ -3655,6 +3695,10 @@ function simulate(state) {
     const type = state.queue[state.spawned++];
     const data = state.types[type];
     state.units.push({type,data,hp:data.hp,progress:0,frozen:0,pushed:0,hit:0});
+    if (data.boss) {
+      triggerBoardShake('boss');
+      playTone(146, 0.22, 'sawtooth', 0.04, -36);
+    }
   }
 
   for (const unit of state.units) {
