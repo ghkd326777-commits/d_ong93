@@ -1376,16 +1376,16 @@ const tiles = [
   {name:'산탄포', fx:'scatter', type:'tower', range:2, pellets:3, damage:9, cooldown:1.15, tint:'#ffba78', note:'정면 2칸 · 3발 부채꼴 산탄'}
 ];
 const unitTypes = {
-  normal:{name:'일반', hp:24, speed:1, armor:1, gold:3, xp:2, leak:1, tint:'#ff947f'},
-  fast:{name:'질주', hp:16, speed:1.6, armor:1, gold:3, xp:3, leak:1, tint:'#ffce7b'},
-  heavy:{name:'장갑', hp:54, speed:.67, armor:.75, gold:8, xp:5, leak:2, tint:'#a7bbec', pushGuard:.2},
-  raider:{name:'정찰병', hp:27, speed:1.8, armor:1, gold:5, xp:4, leak:1, tint:'#e5a4ff', chillGuard:.5},
-  burrow:{name:'굴착병', hp:44, speed:1.08, armor:1, gold:7, xp:5, leak:2, tint:'#90e3b2', trapGuard:.35},
-  sentinel:{name:'철갑 파수꾼', hp:155, speed:.72, armor:.6, gold:35, xp:26, leak:4, tint:'#ffb377', boss:true, pushGuard:.35, note:'장갑으로 받는 피해 감소'},
-  storm:{name:'폭풍 추격자', hp:126, speed:1.38, armor:1, gold:42, xp:32, leak:5, tint:'#eaa9ff', boss:true, note:'빠른 이동과 짧은 교전 시간'},
-  frost:{name:'동결 포식자', hp:174, speed:.9, armor:.9, gold:48, xp:38, leak:5, tint:'#96e6ff', boss:true, chillGuard:.8, note:'둔화와 동결에 강함'},
-  breaker:{name:'지층 분쇄자', hp:210, speed:.8, armor:.8, gold:54, xp:44, leak:6, tint:'#b5e88a', boss:true, trapGuard:.60, pushGuard:.65, note:'함정 피해와 밀치기에 강함'},
-  abyss:{name:'심연의 군주', hp:285, speed:.84, armor:.72, gold:70, xp:58, leak:8, tint:'#ff8f9f', boss:true, trapGuard:.38, chillGuard:.5, pushGuard:.65, note:'장갑과 함정·상태 이상 저항'}
+  normal:{name:'일반', hp:34, speed:1.05, armor:1, gold:1, xp:2, leak:1, tint:'#ff947f'},
+  fast:{name:'질주', hp:24, speed:1.68, armor:1, gold:1, xp:3, leak:1, tint:'#ffce7b'},
+  heavy:{name:'장갑', hp:82, speed:.7, armor:.65, gold:3, xp:5, leak:2, tint:'#a7bbec', pushGuard:.25},
+  raider:{name:'정찰병', hp:40, speed:1.88, armor:1, gold:2, xp:4, leak:1, tint:'#e5a4ff', chillGuard:.55},
+  burrow:{name:'굴착병', hp:66, speed:1.12, armor:.9, gold:3, xp:5, leak:2, tint:'#90e3b2', trapGuard:.40},
+  sentinel:{name:'철갑 파수꾼', hp:240, speed:.75, armor:.52, gold:15, xp:26, leak:4, tint:'#ffb377', boss:true, pushGuard:.45, note:'강화된 장갑으로 받는 피해 대폭 감소'},
+  storm:{name:'폭풍 추격자', hp:195, speed:1.45, armor:.9, gold:18, xp:32, leak:5, tint:'#eaa9ff', boss:true, note:'매우 빠른 이동과 짧은 교전 시간'},
+  frost:{name:'동결 포식자', hp:270, speed:.94, armor:.82, gold:22, xp:38, leak:5, tint:'#96e6ff', boss:true, chillGuard:.85, note:'둔화와 동결에 강한 내성'},
+  breaker:{name:'지층 분쇄자', hp:330, speed:.84, armor:.72, gold:25, xp:44, leak:6, tint:'#b5e88a', boss:true, trapGuard:.65, pushGuard:.70, note:'함정 피해와 밀치기에 강한 내성'},
+  abyss:{name:'심연의 군주', hp:450, speed:.88, armor:.60, gold:32, xp:58, leak:8, tint:'#ff8f9f', boss:true, trapGuard:.45, chillGuard:.55, pushGuard:.70, note:'중장갑과 함정·상태 이상 복합 저항'}
 };
 const campaignLength = 50;
 const bosses = ['sentinel','storm','frost','breaker','abyss'];
@@ -1401,22 +1401,23 @@ function planWave(number) {
   const boss = number % 10 === 0 ? bosses[chapter % bosses.length] : null;
   const beyond = Math.max(0,number-campaignLength);
   const pressure = boss ? 2 : 0;
-  const count = Math.min(34,Math.floor(10 + number*.47 + Math.sin(number)*2)) - pressure;
+  const count = Math.min(46,Math.floor(11 + number*.62 + Math.sin(number)*2)) - pressure;
   const pattern = formations[(number - 7) % formations.length] ?? formations[0];
   const queue = number <= opening.length ? [...opening[number-1]].map(code => unitCode[code])
     : Array.from({length:count},(_,i) => {
       const code = pattern[i%pattern.length];
-      if (code === 'r' && number < 12) return 'fast';
-      if (code === 'b' && number < 17) return 'heavy';
+      if (code === 'r' && number < 10) return 'fast';
+      if (code === 'b' && number < 14) return 'heavy';
       return unitCode[code];
     });
   if (boss) queue.splice(Math.floor(queue.length*.6),0,boss);
-  const post5 = Math.max(0,number - 5);
-  const post20 = Math.max(0,number - 20);
-  const post35 = Math.max(0,number - 35);
-  const hpScale = (1 + post5*.065 + post20*.055 + post35*.06) * (1 + beyond*.085 + beyond*beyond*.0018);
-  const speedScale = 1 + Math.min(.38,post5*.006) + Math.min(.42,beyond*.01);
-  const interval = Math.max(.32,.85 - post5*.0065 - beyond*.007);
+  const post3 = Math.max(0,number - 3);
+  const post12 = Math.max(0,number - 12);
+  const post25 = Math.max(0,number - 25);
+  const post38 = Math.max(0,number - 38);
+  const hpScale = (1 + post3*.11 + post12*.14 + post25*.22 + post38*.35 + Math.pow(post12, 1.45)*.022) * (1 + beyond*.12 + beyond*beyond*.003);
+  const speedScale = 1 + Math.min(.48,post3*.008) + Math.min(.50,beyond*.012);
+  const interval = Math.max(.26,.80 - post3*.008 - beyond*.008);
   const rule = challengeActive ? terrain.trial : {};
   const hard = terrain.hard ?? {};
   const [earlyHp,earlySpeed,earlyInterval] = openingPace[number-1] ?? [1,1,interval];
@@ -1449,7 +1450,7 @@ const previousCardCount = 16;
 const trapCards = [4,5,6,10,11,12,16,17], towerCards = [7,8,9,13,14,15,18,19,20];
 const roadCards = [0,1,2,3], handSize = 4;
 const pickCard = pool => pool[Math.floor(randomForRun()*pool.length)];
-let stock = tiles.map(()=>0), offers = [], handPage = 0, shopRerolls = 0;
+let stock = tiles.map(()=>0), offers = [], handPage = 0, shopRerolls = 0, overchargeStacks = 0;
 
 function startingStock() {
   const trap = pickCard(trapCards.filter(card => tiles[card].damage));
@@ -2582,7 +2583,8 @@ function damageTo(state,unit,tile,power) {
   const critChance = (activeMastery.critChance ?? 0) / 10000;
   const isCrit = critChance > 0 && randomForRun() < critChance;
   const critMult = isCrit ? (1.5 + (activeMastery.critDamage ?? 0) / 10000) : 1;
-  unit.hp -= power * armor * (1 + marked + synergy) * (1 - trapGuard) * critMult;
+  const overchargeMult = 1 + (overchargeStacks ?? 0) * 0.15;
+  unit.hp -= power * armor * (1 + marked + synergy) * (1 - trapGuard) * critMult * overchargeMult;
   if (isCrit) {
     unit.hit = state.time + .15;
     if (tower && power >= 18) triggerBoardShake('crit');
@@ -2925,7 +2927,7 @@ function status(text,warning = false) {
 function remember(index = -1, index2 = -1) {
   history.push({index, old:map[index], piece:installed.get(index),
     index2, old2:map[index2], piece2:installed.get(index2),
-    stock:stock.slice(), gold, hitPoints, offers:offers.slice()});
+    stock:stock.slice(), gold, hitPoints, offers:offers.slice(), overchargeStacks});
 }
 
 function edit(index, mask, piece = installed.get(index)) {
@@ -3317,11 +3319,16 @@ function applyShopDiscount(list) {
   });
 }
 
+function overchargePrice() {
+  return 22 + overchargeStacks * 14 + Math.floor(Math.max(0, wave - 1) / 4) * 3;
+}
+
 function restock() {
   const trap = pickCard(trapCards);
   const tower = pickCard(wave <= 10 ? towerCards.filter(card => tiles[card].damage && !tiles[card].push) : towerCards);
   const wild = pickCard([...trapCards,...towerCards].filter(card => card !== trap && card !== tower));
-  return applyShopDiscount([-1,trap,tower,wild].map(makeOffer));
+  const discounted = applyShopDiscount([-1,trap,tower,wild].map(makeOffer));
+  return [...discounted, makeOffer(-2)];
 }
 function cardShopPrice(card) {
   return prices[card] + Math.floor(Math.max(0, wave - 1) / 4) * 2;
@@ -3329,6 +3336,7 @@ function cardShopPrice(card) {
 
 function makeOffer(card) {
   if (card === -1) return {card, title:'기지 수리', detail:'기지 체력 최대 5 회복', price:16 + Math.floor(Math.max(0, wave - 1) / 4) * 3, discount:0};
+  if (card === -2) return {card, title:'전술 과충전' + (overchargeStacks ? ' (중첩 ×' + overchargeStacks + ')' : ''), detail:'다음 웨이브 모든 피해 +15% · 반복 구매 가능', price:overchargePrice(), discount:0};
   const tile = tiles[card];
   return {card, title:tile.name + ' 카드', detail:tile.note + ' · 1장', price:cardShopPrice(card), discount:0};
 }
@@ -3406,7 +3414,12 @@ function renderShop() {
     icon.width = icon.height = size;
     icon.setAttribute('aria-hidden','true');
     const art = icon.getContext('2d');
-    if (offer.card < 0) {
+    if (offer.card === -2) {
+      art.fillStyle = '#ff9d6c';
+      art.fillRect(10,3,5,8); art.fillRect(7,10,8,3); art.fillRect(9,13,5,8);
+      art.fillStyle = '#fff0b8';
+      art.fillRect(11,5,3,5); art.fillRect(10,13,3,5);
+    } else if (offer.card < 0) {
       art.fillStyle = '#82dec1';
       art.fillRect(9,4,6,16); art.fillRect(4,9,16,6);
     } else paintCard(art,tiles[offer.card],0);
@@ -3426,12 +3439,18 @@ function renderShop() {
 function buyOffer(index) {
   const offer = offers[index];
   if (!$('shop').open || running || done || !offer || gold < offer.price ||
-      (offer.card < 0 && hitPoints === healthLimit())) return;
+      (offer.card === -1 && hitPoints === healthLimit())) return;
   remember();
   gold -= offer.price;
-  if (offer.card < 0) hitPoints = Math.min(healthLimit(),hitPoints + 5);
-  else stock[offer.card]++;
-  offers = offers.map((item,i) => i === index ? null : item);
+  if (offer.card === -2) {
+    overchargeStacks++;
+    playTone(540, 0.09, 'triangle', 0.055, 180);
+    offers = offers.map((item,i) => i === index ? makeOffer(-2) : item);
+  } else {
+    if (offer.card === -1) hitPoints = Math.min(healthLimit(),hitPoints + 5);
+    else stock[offer.card]++;
+    offers = offers.map((item,i) => i === index ? null : item);
+  }
   refresh();
   status(offer.title + ' 구매 · ' + offer.price + 'G 사용');
   saveCheckpoint();
@@ -3608,7 +3627,7 @@ $('undo').addEventListener('click', () => {
     if (piece2) installed.set(index2,piece2);
     else installed.delete(index2);
   }
-  ({stock,gold,hitPoints,offers} = change);
+  ({stock,gold,hitPoints,offers,overchargeStacks} = change);
   selectedCard = selectedCell = previewCell = -1;
   refresh();
   status('직전 조작을 되돌렸어요.');
@@ -3674,6 +3693,7 @@ function resetRun(id = defaultMap) {
   stock = startingStock();
   handPage = 0;
   shopRerolls = 0;
+  overchargeStacks = 0;
   offers = [];
   totalKills = 0;
   playerLevel = 1;
@@ -3922,6 +3942,7 @@ function nextWave() {
   wave++;
   wavePlan = planWave(wave);
   shopRerolls = 0;
+  overchargeStacks = 0;
   offers = restock();
   shopPending = true;
 }
@@ -4048,10 +4069,10 @@ function validCheckpoint(save) {
       save.map[entrance] !== original[entrance] || save.map[exit] !== original[exit] || [...walls].some(index=>save.map[index] !== 0) ||
       !Array.isArray(save.stock) || ![previousCardCount,tiles.length].includes(save.stock.length) ||
       !save.stock.every(count => isInteger(count,0,Number.MAX_SAFE_INTEGER))) return false;
-  const validCards = value => value === null || value === -1 || (Number.isInteger(value) && Boolean(tiles[value]?.type));
+  const validCards = value => value === null || value === -1 || value === -2 || (Number.isInteger(value) && Boolean(tiles[value]?.type));
   const validPerks = values => Array.isArray(values) && values.every(id => isInteger(id,0,perkPool.length-1)) &&
     new Set(values).size === values.length;
-  if (!Array.isArray(save.offers) || save.offers.length > 4 || !save.offers.every(validCards) ||
+  if (!Array.isArray(save.offers) || save.offers.length > 5 || !save.offers.every(validCards) ||
       !validPerks(save.perks) || !validPerks(save.choices) || save.choices.length > 3 ||
       !Array.isArray(save.pending) || !save.pending.every(level => isInteger(level,2,save.playerLevel)) ||
       !save.workshop || !save.mastery ||
@@ -4094,7 +4115,7 @@ function saveCheckpoint(replacing = false) {
     workshop:activeWorkshop, mastery:activeMastery, pending:[...pendingLevels],
     perks:[...chosenPerks].map(item=>perkPool.indexOf(item)),
     choices:currentChoices.map(item=>perkPool.indexOf(item)),
-    offers:offers.map(offer=>offer?.card ?? null), shopPending, done, lessonRotated
+    offers:offers.map(offer=>offer?.card ?? null), shopPending, done, lessonRotated, overchargeStacks
   };
   if (!storageAvailable) return;
   try { localStorage.setItem(checkpointKey,JSON.stringify(savedRun)); }
@@ -4122,6 +4143,7 @@ function resumeSavedRun() {
   challengeActive = save.challenge === true;
   unlockedNotice = typeof save.unlockedNotice === 'string' ? save.unlockedNotice : '';
   hitPoints = save.hp;
+  overchargeStacks = Number.isSafeInteger(save.overchargeStacks) && save.overchargeStacks >= 0 ? save.overchargeStacks : 0;
   lessonRotated = save.lessonRotated === true;
   runBlueprints = save.blueprints;
   trialReward = save.trialReward === trialClearBonus ? trialClearBonus : 0;
