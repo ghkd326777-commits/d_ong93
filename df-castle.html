@@ -257,28 +257,43 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 
 /* Status Bar */
 .status-bar{
-  height:32px;
-  gap:6px;
-  padding-inline:8px;
+  min-height:34px;
+  gap:5px;
+  padding:3px 7px;
   border:1px solid var(--line);
   border-radius:7px;
   background:var(--surface);
 }
 .status{
   margin:0;
+  flex:1 1 auto;
   min-width:0;
+  white-space:nowrap;
   overflow:hidden;
-  display:-webkit-box;
-  -webkit-line-clamp:2;
-  -webkit-box-orient:vertical;
+  text-overflow:ellipsis;
   color:var(--muted);
-  font-size:clamp(11px,3.2vw,13px);
+  font-size:clamp(11px,3vw,12.5px);
+  line-height:1.25;
 }
 .status.bad{color:var(--red);font-weight:700}
 #lesson-text{color:var(--mint);font-weight:760}
-.status-bar button{flex:none;min-height:26px;padding-inline:7px;color:var(--mint)}
+.status-bar button{flex:none;min-height:26px;padding-inline:7px;font-size:clamp(10.5px,2.9vw,12px);white-space:nowrap;color:var(--mint)}
 .status-bar #hand-next{color:var(--gold)}
 .status-bar #lesson-skip{min-height:26px;padding-inline:6px}
+.status-bar #shop-reopen{
+  background:linear-gradient(180deg,#255952,#183c38);
+  border-color:#7ce8c4;
+  color:#c8fff0;
+  font-weight:900;
+  box-shadow:0 0 0 1px rgba(124,232,196,.25);
+}
+.status-bar #reward-reopen{
+  background:linear-gradient(180deg,#ffe6a8,#e5aa4c);
+  border-color:#fff0c2;
+  color:#261b10;
+  font-weight:900;
+  box-shadow:0 0 0 1px rgba(255,214,122,.35);
+}
 
 /* Workbench & Deck */
 .workbench{display:grid;gap:var(--gap)}
@@ -772,6 +787,79 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .achievement-item[data-done=true] .ach-reward{color:var(--mint)}
 .map-tip{color:#ffd996!important;margin-top:2px;font-weight:700!important}
 
+
+.status-bar #perks-open,.status-bar #reward-reopen{color:var(--gold);font-weight:800}
+.offer-price-wrap{display:grid;justify-items:end;gap:2px}
+.offer-discount{
+  padding:1px 5px;
+  border-radius:4px;
+  font-size:.66rem;
+  font-weight:900;
+  line-height:1.1;
+  background:rgba(255,214,122,.16);
+  color:var(--gold);
+  border:1px solid rgba(255,214,122,.45);
+}
+.offer-discount[data-sale="50"]{
+  background:rgba(124,232,196,.18);
+  color:var(--mint);
+  border-color:rgba(124,232,196,.55);
+}
+.offer-orig{font-size:.68rem;color:var(--muted);text-decoration:line-through;font-variant-numeric:tabular-nums}
+.bonus-pill{
+  display:inline-block;
+  margin-left:6px;
+  padding:2px 7px;
+  border-radius:99px;
+  font-size:.72rem;
+  font-weight:900;
+  color:#261b10;
+  background:var(--gold);
+  vertical-align:middle;
+}
+.reward-option[data-picked="true"]{
+  opacity:.55;
+  border-style:dashed;
+}
+.perks-list{display:grid;gap:6px;margin-top:8px}
+.perk-item{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  padding:7px 9px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--surface-2);
+}
+.perk-grade-tag{
+  padding:2px 6px;
+  border-radius:5px;
+  font-size:.7rem;
+  font-weight:900;
+  color:#0e1620;
+  background:var(--rarity,var(--gold));
+  white-space:nowrap;
+}
+.perk-item strong{display:block;font-size:.84rem;color:var(--ink)}
+.perk-item small{display:block;font-size:.73rem;color:var(--muted);margin-top:1px}
+
+
+.status-bar #shop-reopen{color:var(--mint);font-weight:800}
+.card-tag{
+  position:absolute;
+  left:3px;
+  top:3px;
+  padding:1px 3px;
+  border-radius:3px;
+  background:rgba(13,20,29,.82);
+  color:var(--mint);
+  font-size:clamp(8px,2.3vw,10px);
+  font-weight:800;
+  line-height:1.05;
+}
+.card[data-type=tower] .card-tag{color:#ffdf9e}
+
 </style>
 </head>
 <body>
@@ -843,6 +931,9 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
     <p class="status" id="status" role="status">카드를 놓거나 설치된 칸을 눌러 정보를 확인하세요.</p>
     <p class="status" id="lesson-text" role="status" hidden></p>
     <button id="lesson-skip" type="button" aria-label="첫 판 안내 닫기" hidden>안내 끄기</button>
+    <button id="shop-reopen" type="button" hidden>상점 열기</button>
+    <button id="reward-reopen" type="button" hidden>보상 선택</button>
+    <button id="perks-open" type="button">보상 목록</button>
     <button id="hand-next" type="button" hidden>손패 1/2</button>
     <button id="undo" type="button" hidden>되돌리기</button>
   </div>
@@ -859,6 +950,7 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
         <div class="info-actions" aria-label="선택 대상 조작">
           <button id="rotate-card" type="button" hidden>↻ 카드 회전</button>
           <button id="rotate" type="button" hidden>↻ 회전</button>
+          <button id="flip-180" type="button" hidden>⇄ 반전</button>
           <button id="upgrade" type="button" hidden>강화</button>
           <button id="remove" type="button" hidden>철거</button>
         </div>
@@ -877,6 +969,11 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
   <div class="modal-head"><h2 id="shop-title">보급 상점</h2><div class="shop-head-actions"><button id="shop-reroll" class="shop-reroll" type="button">↻ 새로고침</button><button id="shop-close" type="button" autofocus>배치로 돌아가기</button></div></div>
   <p id="shop-gold" aria-live="polite"></p>
   <div id="offers" class="offers"></div>
+</dialog>
+<dialog id="perks-modal" class="modal" aria-labelledby="perks-modal-title">
+  <div class="modal-head"><h2 id="perks-modal-title">획득한 보상</h2><button id="perks-close" type="button" autofocus>닫기</button></div>
+  <p id="perks-summary"></p>
+  <div id="perks-list" class="perks-list"></div>
 </dialog>
 <dialog id="reward" class="modal reward-modal" aria-labelledby="reward-title" aria-describedby="reward-caption">
   <h2 id="reward-title" tabindex="-1"></h2>
@@ -1524,7 +1621,7 @@ const perkPool = [
 ];
 const maxPlayerLevel = 20;
 const chosenPerks = new Set();
-let perkTotals = {}, playerLevel = 1, xp = 0, pendingLevels = [], currentChoices = [];
+let perkTotals = {}, playerLevel = 1, xp = 0, pendingLevels = [], currentChoices = [], bonusPicksLeft = 0;
 
 function perk(key) {
   return perkTotals[key] ?? 0;
@@ -1670,18 +1767,37 @@ function addRewardText(container,detail) {
 }
 
 
+const pickedInCurrentDraft = new Set();
+
 function renderReward() {
   const level = pendingLevels[0];
-  if (!currentChoices.length) currentChoices = rewardChoices(level);
+  if (!currentChoices.length) {
+    currentChoices = rewardChoices(level);
+    pickedInCurrentDraft.clear();
+    bonusPicksLeft = randomForRun() < 0.12 ? 2 : 1;
+  }
   saveCheckpoint();
-  $('reward-title').textContent = 'Lv.' + level + ' 보상';
-  $('reward-caption').textContent = '1개 선택 · 남은 보상 ' + pendingLevels.length;
+  const titleEl = $('reward-title');
+  titleEl.replaceChildren('Lv.' + level + ' 보상');
+  if (bonusPicksLeft >= 2) {
+    const pill = document.createElement('span');
+    pill.className = 'bonus-pill';
+    pill.textContent = '보너스 · 2개 선택';
+    titleEl.append(pill);
+  }
+  const remainPickText = bonusPicksLeft >= 2
+    ? '보너스! ' + (3 - pickedInCurrentDraft.size) + '개 중 ' + bonusPicksLeft + '개 선택'
+    : '1개 선택';
+  $('reward-caption').textContent = remainPickText + ' · 남은 레벨 보상 ' + pendingLevels.length;
   $('reward-options').replaceChildren();
   currentChoices.forEach(item => {
     const [rank,name,detail] = item;
+    const alreadyPicked = chosenPerks.has(item) || pickedInCurrentDraft.has(item);
     const button = document.createElement('button');
     button.className = 'reward-option';
     button.dataset.grade = rank;
+    button.dataset.picked = String(alreadyPicked);
+    button.disabled = alreadyPicked;
     button.type = 'button';
     button.style.setProperty('--rarity',grades[rank][1]);
     const label = document.createElement('span');
@@ -1690,7 +1806,7 @@ function renderReward() {
     label.className = 'reward-grade';
     title.className = 'reward-name';
     description.className = 'reward-detail';
-    label.textContent = grades[rank][0];
+    label.textContent = grades[rank][0] + (alreadyPicked ? ' · 선택됨' : '');
     title.textContent = name;
     addRewardText(description,detail);
     const sprite = document.createElement('canvas');
@@ -1709,14 +1825,23 @@ function renderReward() {
 }
 
 function claimReward(item) {
-  if (!$('reward').open || !pendingLevels.length || !currentChoices.includes(item) || chosenPerks.has(item)) return;
+  if (!$('reward').open || !pendingLevels.length || !currentChoices.includes(item) || chosenPerks.has(item) || pickedInCurrentDraft.has(item)) return;
   const [,name,,effects,apply] = item;
-  currentChoices = [];
-  pendingLevels.shift();
   chosenPerks.add(item);
+  pickedInCurrentDraft.add(item);
   for (const [key,value] of Object.entries(effects)) perkTotals[key] = perk(key) + value;
   apply?.();
   playTone(587, 0.13, 'triangle', 0.055, 240);
+  bonusPicksLeft = Math.max(0, bonusPicksLeft - 1);
+  if (bonusPicksLeft > 0 && currentChoices.some(c => !chosenPerks.has(c) && !pickedInCurrentDraft.has(c))) {
+    refresh();
+    renderReward();
+    return;
+  }
+  currentChoices = [];
+  pickedInCurrentDraft.clear();
+  bonusPicksLeft = 0;
+  pendingLevels.shift();
   if (pendingLevels.length) renderReward();
   else {
     $('reward').close();
@@ -1732,6 +1857,13 @@ function claimReward(item) {
 }
 
 $('reward').addEventListener('cancel',event => event.preventDefault());
+$('reward').addEventListener('click',event => {
+  if (event.target === $('reward') && $('reward').open) {
+    $('reward').close();
+    refresh();
+    status('필드를 확인 중이에요 · [보상 선택] 버튼으로 보상창을 다시 열 수 있어요.');
+  }
+});
 
 function initialMap(details = terrain) {
   const result = Array(width*height).fill(0);
@@ -2438,6 +2570,19 @@ function refresh() {
   $('start-wave').textContent = mode === 'campaign' ? wave + ' / ' + campaignLength : '무한 ' + wave;
   $('start-action').textContent = done ? '결과 보기' : running ? '진행 중' : '웨이브 시작';
   $('start').disabled = running || (!done && !path.length) || pendingLevels.length > 0;
+  const rewardHidden = pendingLevels.length > 0 && !$('reward').open;
+  $('reward-reopen').hidden = !rewardHidden;
+  if (rewardHidden) {
+    $('reward-reopen').textContent = '★ 보상 선택' + (pendingLevels.length > 1 ? ' (' + pendingLevels.length + ')' : '');
+  }
+  const hasShopOffers = !running && !done && !pendingLevels.length && offers.some(Boolean);
+  $('shop-reopen').hidden = !hasShopOffers || $('shop').open;
+  if (!hasShopOffers || $('shop').open) {
+    // nothing
+  } else {
+    const remCount = offers.filter(Boolean).length;
+    $('shop-reopen').textContent = '상점 열기 (' + remCount + ')';
+  }
   const boss = wavePlan.boss && unitTypes[wavePlan.boss];
   $('boss-banner').hidden = !boss;
   $('boss-banner').textContent = boss ? boss.name : '';
@@ -2623,6 +2768,16 @@ tiles.forEach((tile,index) => {
   category.className = 'card-category';
   category.textContent = {road:'길',trap:'함정',tower:'타워'}[button.dataset.type];
   button.append(category);
+  const quickTag = document.createElement('span');
+  quickTag.className = 'card-tag';
+  quickTag.textContent = !tile.type ? '경로'
+    : tile.pierce ? '관통'
+    : tile.wide || tile.splash || tile.blast ? '범위'
+    : tile.push ? '밀기'
+    : tile.boost ? '증폭'
+    : tile.factor || tile.freeze ? '제어'
+    : tile.mark || tile.shred || tile.poison ? '상태' : '단일';
+  button.append(quickTag);
   const count = tile.type ? document.createElement('span') : null;
   if (count) {
     count.className = 'card-count';
@@ -2847,20 +3002,36 @@ function describePiece(piece) {
   return tile.name + ' Lv.' + piece.level + ' · ' + effectDescription(tile);
 }
 
+function applyShopDiscount(list) {
+  const candidates = list.map((offer,idx) => offer ? idx : -1).filter(idx => idx >= 0);
+  if (!candidates.length) return list;
+  const targetIdx = candidates[Math.floor(randomForRun() * candidates.length)];
+  const roll = randomForRun();
+  let discount = 0;
+  if (roll < 0.05) discount = 50;
+  else if (roll < 0.15) discount = 20;
+  return list.map((offer,idx) => {
+    if (!offer) return null;
+    if (idx !== targetIdx || !discount) return {...offer, discount:0, origPrice:offer.price};
+    const discounted = Math.max(1, Math.round(offer.price * (1 - discount / 100)));
+    return {...offer, origPrice:offer.price, price:discounted, discount};
+  });
+}
+
 function restock() {
   const trap = pickCard(trapCards);
   const tower = pickCard(wave <= 10 ? towerCards.filter(card => tiles[card].damage && !tiles[card].push) : towerCards);
   const wild = pickCard([...trapCards,...towerCards].filter(card => card !== trap && card !== tower));
-  return [-1,trap,tower,wild].map(makeOffer);
+  return applyShopDiscount([-1,trap,tower,wild].map(makeOffer));
 }
 function cardShopPrice(card) {
   return prices[card] + Math.floor(Math.max(0, wave - 1) / 6);
 }
 
 function makeOffer(card) {
-  if (card === -1) return {card, title:'기지 수리', detail:'기지 체력 최대 5 회복', price:12 + Math.floor(Math.max(0, wave - 1) / 5) * 2};
+  if (card === -1) return {card, title:'기지 수리', detail:'기지 체력 최대 5 회복', price:12 + Math.floor(Math.max(0, wave - 1) / 5) * 2, discount:0};
   const tile = tiles[card];
-  return {card, title:tile.name + ' 카드', detail:tile.note + ' · 1장', price:cardShopPrice(card)};
+  return {card, title:tile.name + ' 카드', detail:tile.note + ' · 1장', price:cardShopPrice(card), discount:0};
 }
 
 function rerollCost() {
@@ -2900,9 +3071,26 @@ function renderShop() {
     title.textContent = offer.title;
     detail.textContent = offer.detail;
     button.type = 'button';
-    button.textContent = offer.card < 0 && hitPoints === healthLimit() ? '체력 가득' : offer.price + 'G';
-    button.disabled = gold < offer.price || (offer.card < 0 && hitPoints === healthLimit());
-    button.setAttribute('aria-label',offer.title + ' 구매 · ' + button.textContent);
+    const isFullHp = offer.card < 0 && hitPoints === healthLimit();
+    if (offer.discount && !isFullHp) {
+      const priceWrap = document.createElement('span');
+      priceWrap.className = 'offer-price-wrap';
+      const tag = document.createElement('span');
+      tag.className = 'offer-discount';
+      tag.dataset.sale = String(offer.discount);
+      tag.textContent = offer.discount + '% 할인';
+      const orig = document.createElement('span');
+      orig.className = 'offer-orig';
+      orig.textContent = (offer.origPrice ?? offer.price) + 'G';
+      const nowPrice = document.createElement('span');
+      nowPrice.textContent = offer.price + 'G';
+      priceWrap.append(tag, orig, nowPrice);
+      button.append(priceWrap);
+    } else {
+      button.textContent = isFullHp ? '체력 가득' : offer.price + 'G';
+    }
+    button.disabled = gold < offer.price || isFullHp;
+    button.setAttribute('aria-label',offer.title + (offer.discount ? ' ' + offer.discount + '% 할인 ' : '') + '구매 · ' + offer.price + 'G');
     button.addEventListener('click',() => buyOffer(index));
     const words = document.createElement('div');
     const icon = document.createElement('canvas');
@@ -2955,6 +3143,7 @@ function closeShop() {
 $('shop-reroll').addEventListener('click',rerollShop);
 $('shop-close').addEventListener('click',closeShop);
 $('shop').addEventListener('cancel',event => { event.preventDefault(); closeShop(); });
+$('shop').addEventListener('click',event => { if (event.target === $('shop')) closeShop(); });
 
 const directionNames = ['북','동','남','서'];
 
@@ -3008,8 +3197,11 @@ function renderInfo() {
   $('info-title').textContent = title;
   if ($('info-stats').textContent !== detail) $('info-stats').textContent = detail;
 
-  $('rotate-card').hidden = !editing || !card || card.type === 'trap' || card.mask === 15;
-  $('rotate').hidden = !editing || !(tower || (road && road !== 15));
+  const canFlipCard = editing && card && card.type !== 'trap' && card.mask !== 15;
+  const canFlipInstalled = editing && (tower || (road && road !== 15));
+  $('rotate-card').hidden = !canFlipCard;
+  $('rotate').hidden = !canFlipInstalled;
+  $('flip-180').hidden = !(canFlipCard || canFlipInstalled);
   $('rotate').textContent = tile?.type === 'trap' ? '↻ 아래 길 회전' : '↻ 회전';
   $('upgrade').hidden = !editing || !piece;
   const cost = piece && piece.level < maxLevel ? upgradeCost(piece) : 0;
@@ -3040,6 +3232,27 @@ $('rotate-card').addEventListener('click',() => {
   refresh();
 });
 $('rotate').addEventListener('click',rotateInstalled);
+$('flip-180').addEventListener('click',() => {
+  if (running || done) return;
+  if (selectedCard >= 0 && tiles[selectedCard].type !== 'trap' && tiles[selectedCard].mask !== 15) {
+    facing = (facing + 2) % 4;
+    refresh();
+    return;
+  }
+  if (selectedCell >= 0) {
+    const piece = installed.get(selectedCell);
+    const road = map[selectedCell];
+    if (tiles[piece?.card]?.type === 'tower') {
+      remember(selectedCell);
+      lessonRotated = true;
+      edit(selectedCell, road, {...piece, facing:(piece.facing + 2) % 4});
+      status(describePiece(installed.get(selectedCell)) + ' · 180° 반전');
+    } else if (road && rotateMask(road, 2) !== road) {
+      remember(selectedCell);
+      edit(selectedCell, rotateMask(road, 2));
+    }
+  }
+});
 
 $('remove').addEventListener('click',() => {
   if (running || done || selectedCell < 0) return;
@@ -3155,6 +3368,8 @@ function resetRun(id = defaultMap) {
   xp = 0;
   pendingLevels = [];
   currentChoices = [];
+  pickedInCurrentDraft.clear();
+  bonusPicksLeft = 0;
   resumeBattle = null;
   chosenPerks.clear();
   perkTotals = {};
@@ -3423,7 +3638,9 @@ function finishWave() {
   done = hitPoints === 0 || (mode === 'campaign' && wave === campaignLength);
   playTone(hitPoints ? 523 : 196, 0.18, 'triangle', 0.06, hitPoints ? 260 : -80);
   if (done) awardBlueprints();
-  const result = '처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G';
+  const topTower = [...battle.towers].filter(t => !t.tile.boost).sort((a,b) => (b.tile.damage ?? 0) - (a.tile.damage ?? 0))[0];
+  const highlight = topTower ? ' · 주력 ' + topTower.tile.name : ' · Lv.' + playerLevel;
+  const result = wave + '웨이브 완료 · 처치 ' + battle.kills + ' · 누수 ' + battle.escapes + ' · +' + battle.earned + 'G' + highlight;
   if (!done) nextWave();
   if (!hitPoints) pendingLevels = [];
   refresh();
@@ -3433,6 +3650,7 @@ function finishWave() {
 }
 
 $('start').addEventListener('click', () => {
+  if (!$('game').hidden && pendingLevels.length && !$('reward').open) { renderReward(); return; }
   if ($('game').hidden || running || drag || pendingLevels.length || $('shop').open || $('restart').open || $('result').open || $('scout').open) return;
   if (done) { openResult(); return; }
   if (!path.length) return;
@@ -4022,6 +4240,48 @@ $('sound').addEventListener('click', () => {
   if (soundEnabled) playTone(520, 0.06, 'triangle', 0.05, 140);
 });
 updateSoundButton();
+
+
+function openPerksModal() {
+  if ($('perks-modal').open) return;
+  const list = $('perks-list');
+  list.replaceChildren();
+  const owned = [...chosenPerks];
+  setText('perks-summary', '보유 보상 ' + owned.length + '개 · 현재 Lv.' + playerLevel);
+  if (!owned.length) {
+    const empty = document.createElement('p');
+    empty.textContent = '아직 획득한 레벨업 보상이 없어요. 적을 처치해 레벨을 올려보세요!';
+    list.append(empty);
+  } else {
+    for (const [rank, name, detail] of owned) {
+      const row = document.createElement('div');
+      row.className = 'perk-item';
+      row.style.setProperty('--rarity', grades[rank][1]);
+      const badge = document.createElement('span');
+      badge.className = 'perk-grade-tag';
+      badge.textContent = grades[rank][0];
+      const textWrap = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = name;
+      const desc = document.createElement('small');
+      desc.textContent = detail;
+      textWrap.append(title, desc);
+      row.append(badge, textWrap);
+      list.append(row);
+    }
+  }
+  $('perks-modal').showModal();
+}
+$('perks-open').addEventListener('click', openPerksModal);
+$('perks-close').addEventListener('click', () => $('perks-modal').close());
+$('perks-modal').addEventListener('click', event => { if (event.target === $('perks-modal')) $('perks-modal').close(); });
+$('reward-reopen').addEventListener('click', () => { if (pendingLevels.length) renderReward(); });
+$('shop-reopen').addEventListener('click', () => {
+  if (!running && !done && offers.some(Boolean)) {
+    shopPending = true;
+    openShop();
+  }
+});
 
 adoptPreviousMapRecord();
 refresh();
