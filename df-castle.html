@@ -2287,28 +2287,125 @@ function rotateMask(mask, turns = 1) {
 
 function findPath(board,details = terrain) {
   const {entrance,exit,walls} = details;
-  const previous = Array(board.length).fill(-1);
-  const queue = [entrance];
-  previous[entrance] = entrance;
-  for (let head = 0; head < queue.length; head++) {
-    const here = queue[head];
-    if (here === exit) {
-      const route = [exit];
-      while (route.at(-1) !== entrance) route.push(previous[route.at(-1)]);
-      return route.reverse();
-    }
+  const neighborsOf = cell => {
+    const list = [];
     for (const {bit, opposite, dx, dy} of directions) {
-      const x = here % width + dx;
-      const y = Math.floor(here / width) + dy;
-      if (x < 0 || x >= width || y < 0 || y >= height || !(board[here] & bit)) continue;
+      const x = cell % width + dx;
+      const y = Math.floor(cell / width) + dy;
+      if (x < 0 || x >= width || y < 0 || y >= height || !(board[cell] & bit)) continue;
       const next = y * width + x;
-      if (previous[next] < 0 && !walls.has(next) && (board[next] & opposite)) {
-        previous[next] = here;
-        queue.push(next);
+      if (!walls.has(next) && (board[next] & opposite)) list.push(next);
+    }
+    return list;
+  };
+  const bfs = (start, goal = -1) => {
+    const prev = Array(board.length).fill(-1);
+    const q = [start];
+    prev[start] = start;
+    for (let head = 0; head < q.length; head++) {
+      const here = q[head];
+      if (here === goal) {
+        const seg = [goal];
+        while (seg.at(-1) !== start) seg.push(prev[seg.at(-1)]);
+        return seg.reverse();
+      }
+      for (const next of neighborsOf(here)) {
+        if (prev[next] < 0) {
+          prev[next] = here;
+          q.push(next);
+        }
+      }
+    }
+    return goal < 0 ? prev : [];
+  };
+
+  const baseRoute = bfs(entrance, exit);
+  if (!baseRoute.length) return [];
+
+  // Collect all road tiles reachable from entrance that have a return path to exit
+  const fromStart = bfs(entrance);
+  const toExit = bfs(exit);
+  const allTargets = [];
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] && !walls.has(i) && fromStart[i] >= 0 && toExit[i] >= 0) {
+      allTargets.push(i);
+    }
+  }
+  if (allTargets.length <= baseRoute.length) return baseRoute;
+
+  // Compute pairwise shortest distances among required tiles for fast route tour
+  const idxMap = new Map(allTargets.map((cell, idx) => [cell, idx]));
+  const n = allTargets.length;
+  const distMat = Array.from({length: n}, () => Array(n).fill(Infinity));
+  const segCache = new Map();
+  for (let a = 0; a < n; a++) {
+    const prev = bfs(allTargets[a]);
+    for (let b = 0; b < n; b++) {
+      if (a === b) { distMat[a][b] = 0; continue; }
+      if (prev[allTargets[b]] < 0) continue;
+      const seg = [allTargets[b]];
+      while (seg.at(-1) !== allTargets[a]) seg.push(prev[seg.at(-1)]);
+      seg.reverse();
+      distMat[a][b] = seg.length - 1;
+      segCache.set(allTargets[a] + ':' + allTargets[b], seg);
+    }
+  }
+
+  const startIdx = idxMap.get(entrance);
+  const exitIdx = idxMap.get(exit);
+  const visitOrder = [startIdx];
+  const visited = new Set([startIdx, exitIdx]);
+
+  // Build greedy + 2-opt tour visiting every reachable road tile once (or shortest detour for dead-end branches)
+  while (visited.size < n) {
+    const cur = visitOrder.at(-1);
+    let bestNext = -1;
+    let bestScore = Infinity;
+    for (let cand = 0; cand < n; cand++) {
+      if (visited.has(cand)) continue;
+      const d = distMat[cur][cand];
+      const toEnd = distMat[cand][exitIdx];
+      // Prefer nearby tiles while saving tiles closer to exit for later
+      const score = d * 10 - toEnd * 0.35;
+      if (score < bestScore) {
+        bestScore = score;
+        bestNext = cand;
+      }
+    }
+    if (bestNext < 0) break;
+    visited.add(bestNext);
+    visitOrder.push(bestNext);
+  }
+  visitOrder.push(exitIdx);
+
+  // Local 2-opt refinement on interior nodes to keep total traversal shortest
+  if (visitOrder.length > 4) {
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 1; i < visitOrder.length - 2; i++) {
+        for (let j = i + 1; j < visitOrder.length - 1; j++) {
+          const before = distMat[visitOrder[i - 1]][visitOrder[i]] + distMat[visitOrder[j]][visitOrder[j + 1]];
+          const after = distMat[visitOrder[i - 1]][visitOrder[j]] + distMat[visitOrder[i]][visitOrder[j + 1]];
+          if (after < before) {
+            const slice = visitOrder.slice(i, j + 1).reverse();
+            visitOrder.splice(i, j - i + 1, ...slice);
+            improved = true;
+          }
+        }
       }
     }
   }
-  return [];
+
+  const fullRoute = [allTargets[visitOrder[0]]];
+  for (let k = 1; k < visitOrder.length; k++) {
+    const u = allTargets[visitOrder[k - 1]];
+    const v = allTargets[visitOrder[k]];
+    const seg = segCache.get(u + ':' + v) ?? bfs(u, v);
+    if (!seg.length) return baseRoute;
+    for (let s = 1; s < seg.length; s++) fullRoute.push(seg[s]);
+  }
+  return fullRoute;
 }
 
 // Each silhouette is drawn at an integer scale and rotated with the actual firing direction.
@@ -2690,6 +2787,24 @@ function paintEffects(state) {
       const span = reducedMotion ? 6 : Math.round(3+age*7);
       ctx.strokeRect(x-span,y-span,span*2,span*2);
       ctx.strokeRect(x-span-2,y-span-2,span*2+4,span*2+4);
+    } else if (effect.kind === 'critText') {
+      const rise = reducedMotion ? 9 : Math.round(7 + age * 12);
+      const ty = Math.max(10, y - rise);
+      const tx = Math.max(14, Math.min(width * size - 14, x));
+      ctx.save();
+      ctx.font = '900 8px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#14080a';
+      ctx.strokeText('HIT!', tx, ty);
+      ctx.fillStyle = age < .25 ? '#fff3b8' : '#ff4d4d';
+      ctx.fillText('HIT!', tx, ty);
+      const spark = reducedMotion ? 7 : Math.round(6 + age * 6);
+      ctx.fillStyle = '#ff6b6b';
+      ctx.fillRect(tx - spark - 2, ty - 1, 2, 2);
+      ctx.fillRect(tx + spark, ty - 1, 2, 2);
+      ctx.restore();
     } else {
       const span = reducedMotion ? 3 : Math.round(3+age*5);
       for (const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
@@ -2748,7 +2863,9 @@ function damageTo(state,unit,tile,power) {
   const overchargeMult = 1 + (overchargeStacks ?? 0) * 0.15;
   unit.hp -= power * armor * (1 + marked + synergy) * (1 - trapGuard) * critMult * overchargeMult;
   if (isCrit) {
-    unit.hit = state.time + .15;
+    unit.hit = state.time + .18;
+    const pos = unitPosition(state, unit);
+    pushEffect(state, 'critText', pos, pos, '#ff5c5c', .52);
     if (tower && power >= 18) triggerBoardShake('crit');
   }
 }
@@ -3740,12 +3857,14 @@ function renderInfo() {
   $('rotate').hidden = !canFlipInstalled;
   $('flip-180').hidden = !(canFlipCard || canFlipInstalled);
   $('rotate').textContent = tile?.type === 'trap' ? '↻ 아래 길 회전' : '↻ 회전';
+  const canSellCard = editing && Boolean(card?.type) && (stock[selectedCard] ?? 0) > 0;
   $('upgrade').hidden = !editing || !piece;
   const cost = piece && piece.level < maxLevel ? upgradeCost(piece) : 0;
   $('upgrade').textContent = cost ? '강화 ' + cost + 'G' : '최고 레벨';
   $('upgrade').disabled = !cost || gold < cost || !canSpendGold(cost);
-  $('remove').hidden = !editing || !(road || piece);
-  $('remove').textContent = piece ? '판매 +' + saleValue(piece) + 'G' : '길 철거';
+  $('remove').hidden = !editing || !(road || piece || canSellCard);
+  $('remove').textContent = piece ? '판매 +' + saleValue(piece) + 'G'
+    : canSellCard ? '패 판매 +' + saleValue({card:selectedCard,spent:0}) + 'G' : '길 철거';
 }
 
 function rotateInstalled() {
@@ -3792,7 +3911,21 @@ $('flip-180').addEventListener('click',() => {
 });
 
 $('remove').addEventListener('click',() => {
-  if (running || done || selectedCell < 0) return;
+  if (running || done) return;
+  if (selectedCard >= 0 && tiles[selectedCard]?.type && (stock[selectedCard] ?? 0) > 0) {
+    const soldCard = selectedCard;
+    const value = saleValue({card:soldCard,spent:0});
+    remember();
+    stock[soldCard]--;
+    gold += value;
+    playTone(300, 0.06, 'sine', 0.04, -50);
+    if (stock[soldCard] <= 0) selectedCard = previewCell = -1;
+    refresh();
+    status(tiles[soldCard].name + ' 카드 판매 · +' + value + 'G');
+    saveCheckpoint();
+    return;
+  }
+  if (selectedCell < 0) return;
   const piece = installed.get(selectedCell);
   remember(selectedCell);
   if (piece) {
