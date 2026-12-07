@@ -1444,7 +1444,7 @@ function recordClear(number) {
 
 const trapLimit = 4;
 const maxHealth = 20, startingGold = 16, maxLevel = 5;
-const prices = [0,0,0,0,12,13,15,16,20,18,14,17,13,21,20,18,15,14,22,22,17];
+const prices = [0,0,0,0,16,17,19,21,26,24,18,22,18,28,26,24,20,19,30,28,22];
 const previousCardCount = 16;
 const trapCards = [4,5,6,10,11,12,16,17], towerCards = [7,8,9,13,14,15,18,19,20];
 const roadCards = [0,1,2,3], handSize = 4;
@@ -3235,9 +3235,10 @@ window.addEventListener('pointercancel', event => {
 
 
 function upgradeCost(piece) {
-  const stepCost = [14, 24, 38, 56][piece.level - 1] ?? 60;
-  const towerTax = tiles[piece.card].type === 'tower' ? piece.level * 2 : 0;
-  return Math.max(4, stepCost + towerTax - perk('discount'));
+  const stepCost = [22, 38, 60, 88][piece.level - 1] ?? 105;
+  const towerTax = tiles[piece.card].type === 'tower' ? piece.level * 4 : 0;
+  const waveScale = Math.floor(Math.max(0, wave - 1) / 5) * 2;
+  return Math.max(6, stepCost + towerTax + waveScale - perk('discount'));
 }
 
 function saleValue(piece) {
@@ -3323,17 +3324,17 @@ function restock() {
   return applyShopDiscount([-1,trap,tower,wild].map(makeOffer));
 }
 function cardShopPrice(card) {
-  return prices[card] + Math.floor(Math.max(0, wave - 1) / 6);
+  return prices[card] + Math.floor(Math.max(0, wave - 1) / 4) * 2;
 }
 
 function makeOffer(card) {
-  if (card === -1) return {card, title:'기지 수리', detail:'기지 체력 최대 5 회복', price:12 + Math.floor(Math.max(0, wave - 1) / 5) * 2, discount:0};
+  if (card === -1) return {card, title:'기지 수리', detail:'기지 체력 최대 5 회복', price:16 + Math.floor(Math.max(0, wave - 1) / 4) * 3, discount:0};
   const tile = tiles[card];
   return {card, title:tile.name + ' 카드', detail:tile.note + ' · 1장', price:cardShopPrice(card), discount:0};
 }
 
 function rerollCost() {
-  return Math.max(2, 6 + Math.floor(Math.max(0, wave - 1) / 10) * 2 + shopRerolls * 3 - perk('rerollDiscount'));
+  return Math.max(3, 8 + Math.floor(Math.max(0, wave - 1) / 8) * 3 + shopRerolls * 4 - perk('rerollDiscount'));
 }
 
 function rerollShop() {
