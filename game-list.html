@@ -12,7 +12,7 @@
     --bg-icon: #f7faf8;
     --border-card: rgba(22, 101, 52, 0.08);
     --border-disabled: rgba(100, 116, 139, 0.16);
-    --shadow-card: 0 3px 10px rgba(15, 23, 42, 0.05);
+    --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.05);
     --text-main: #111827;
     --text-sub: #6b7280;
     --text-muted: #9ca3af;
@@ -29,29 +29,32 @@
   }
 
   html, body {
-    min-height: 100dvh;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
     background-color: var(--bg-mint);
     color: var(--text-main);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Strictly fit inside 100dvh with zero scroll */
   .wrap {
     width: 100%;
     max-width: 480px;
-    min-height: 100dvh;
+    height: 100dvh;
     margin: 0 auto;
-    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 9px calc(8px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
+    overflow: hidden;
   }
 
-  /* Compact Top Header Card so all 5 rows fit on one screen */
   .header-card {
     background: var(--bg-card);
-    border-radius: 14px;
-    padding: 8px 12px;
+    border-radius: 12px;
+    padding: 6px 10px;
     text-align: center;
     box-shadow: var(--shadow-card);
     border: 1px solid var(--border-card);
@@ -62,83 +65,74 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 9.5px;
+    font-size: 8.5px;
     font-weight: 800;
     letter-spacing: 0.04em;
     color: #4b5563;
     background: #f3f4f6;
     border-radius: 999px;
-    padding: 1.5px 8px;
-    margin-bottom: 3px;
+    padding: 1.5px 7px;
+    margin-bottom: 2px;
   }
 
   .hub-title {
-    font-size: 16px;
+    font-size: 14.5px;
     font-weight: 900;
     letter-spacing: -0.02em;
     color: #111827;
-    line-height: 1.2;
+    line-height: 1.18;
   }
 
   .hub-handle {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--text-sub);
-    margin-top: 1px;
+    line-height: 1.15;
   }
 
-  /* 2 columns x 5 rows = 10 cards with no extra bottom space inside each box */
+  /* 3 columns x 7 rows = 21 cards with compact content-hugging height */
   .game-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-    gap: 7px;
+    gap: 5px;
   }
 
   .game-card {
     background: var(--bg-card);
-    border-radius: 13px;
-    padding: 7px 9px;
+    border-radius: 10px;
+    padding: 5px 5px;
     box-shadow: var(--shadow-card);
     border: 1px solid var(--border-card);
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: flex-start;
     align-self: start;
-    gap: 6px;
-  }
-
-  .card-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
+    text-align: center;
+    gap: 3px;
   }
 
   .icon-box {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--bg-icon);
     border: 1px solid rgba(15, 23, 42, 0.07);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 15px;
+    font-size: 12.5px;
+    line-height: 1;
   }
 
-  .card-meta {
-    min-width: 0;
-    flex: 1;
-  }
-
-  /* Show full game title cleanly without ellipsis or awkward character breaks */
   .game-title {
-    font-size: 10.5px;
+    width: 100%;
+    font-size: 9.6px;
     font-weight: 800;
     color: #111827;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
     white-space: normal;
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -156,16 +150,17 @@
 
   .genre-badge {
     display: inline-block;
-    margin-top: 2px;
-    font-size: 8.5px;
-    font-weight: 700;
-    line-height: 1.15;
-    padding: 1.5px 5px;
-    border-radius: 5px;
     max-width: 100%;
+    font-size: 7.8px;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    padding: 1.5px 4px;
+    border-radius: 4.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    flex-shrink: 0;
   }
 
   .genre-red {
@@ -203,14 +198,14 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding: 5px 6px;
-    border-radius: 8px;
+    padding: 3.5px 4px;
+    border-radius: 6px;
     background: var(--btn-green);
     color: #ffffff;
-    font-size: 10.5px;
+    font-size: 9.2px;
     font-weight: 800;
     text-decoration: none;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     transition: background 0.12s ease, transform 0.08s ease;
     white-space: nowrap;
     flex-shrink: 0;
@@ -224,11 +219,10 @@
     transform: scale(0.98);
   }
 
-  /* Disabled / Coming soon cards (7~10) */
   .game-card.is-disabled {
     background: var(--bg-card-disabled);
     border-color: var(--border-disabled);
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
     opacity: 0.62;
     pointer-events: none;
     user-select: none;
@@ -251,11 +245,11 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding: 5px 6px;
-    border-radius: 8px;
+    padding: 3.5px 4px;
+    border-radius: 6px;
     background: var(--btn-disabled);
     color: var(--text-muted);
-    font-size: 10.5px;
+    font-size: 9.2px;
     font-weight: 700;
     flex-shrink: 0;
   }
@@ -272,169 +266,170 @@
     <section class="game-grid" aria-label="게임 목록">
       <!-- 1. 먼작귀 듀얼 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🐹</div>
-          <div class="card-meta">
-            <div class="game-title">먼작귀 듀얼</div>
-            <span class="genre-badge genre-red">1vs1 전략 대전 보드게임</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🐹</div>
+        <div class="game-title">먼작귀 듀얼</div>
+        <span class="genre-badge genre-red">1vs1 전략 대전 보드게임</span>
         <a class="go-btn" href="https://chiikawa-duel-game.j-oo97.chatgpt.site/">바로가기-&gt;</a>
       </article>
 
       <!-- 2. 치이카와 : 마다 사다코 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🐙</div>
-          <div class="card-meta">
-            <div class="game-title">치이카와 : 마다 사다코</div>
-            <span class="genre-badge genre-amber">타코야키 타이쿤</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🐙</div>
+        <div class="game-title">치이카와 : 마다 사다코</div>
+        <span class="genre-badge genre-amber">타코야키 타이쿤</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/takoyaki-counter">바로가기-&gt;</a>
       </article>
 
       <!-- 3. 치이카와 : 잿빛 세계의 패러렐! -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🌀</div>
-          <div class="card-meta">
-            <div class="game-title">치이카와 : 잿빛 세계의 패러렐!</div>
-            <span class="genre-badge genre-purple">스와이프 루프 서바이벌</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🌀</div>
+        <div class="game-title">치이카와 : 잿빛 세계의 패러렐!</div>
+        <span class="genre-badge genre-purple">스와이프 루프 서바이벌</span>
         <a class="go-btn" href="https://chiikawa-parallel.netlify.app/">바로가기-&gt;</a>
       </article>
 
       <!-- 4. 스타크래프트 : 랜덤 도박 디펜스 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🎰</div>
-          <div class="card-meta">
-            <div class="game-title">스타크래프트 : 랜덤 도박 디펜스</div>
-            <span class="genre-badge genre-purple">랜덤 도박 디펜스</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🎰</div>
+        <div class="game-title">스타크래프트 : 랜덤 도박 디펜스</div>
+        <span class="genre-badge genre-purple">랜덤 도박 디펜스</span>
         <a class="go-btn" href="https://random-ld.netlify.app/">바로가기-&gt;</a>
       </article>
 
       <!-- 5. 보석 타워 디펜스 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">💎</div>
-          <div class="card-meta">
-            <div class="game-title">보석 타워 디펜스</div>
-            <span class="genre-badge genre-blue">미로 &amp; 조합 타워 디펜스</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">💎</div>
+        <div class="game-title">보석 타워 디펜스</div>
+        <span class="genre-badge genre-blue">미로 &amp; 조합 타워 디펜스</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/gem-tower">바로가기-&gt;</a>
       </article>
 
       <!-- 6. 나니아 연대기 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">📖</div>
-          <div class="card-meta">
-            <div class="game-title">나니아 연대기</div>
-            <span class="genre-badge genre-teal">인터랙티브 북 어드벤처</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">📖</div>
+        <div class="game-title">나니아 연대기</div>
+        <span class="genre-badge genre-teal">인터랙티브 북 어드벤처</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/nania-c">바로가기-&gt;</a>
       </article>
 
       <!-- 7. 먼가 작고 귀여운 타로 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🔮</div>
-          <div class="card-meta">
-            <div class="game-title">먼가 작고 귀여운 타로</div>
-            <span class="genre-badge genre-purple">타로 카드</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🔮</div>
+        <div class="game-title">먼가 작고 귀여운 타로</div>
+        <span class="genre-badge genre-purple">타로 카드</span>
         <a class="go-btn" href="https://celtic-cross-tarot.j-oo97.chatgpt.site/">바로가기-&gt;</a>
       </article>
 
       <!-- 8. 10Y STOCK -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">📈</div>
-          <div class="card-meta">
-            <div class="game-title">10Y STOCK</div>
-            <span class="genre-badge genre-blue">주식 시뮬레이션</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">📈</div>
+        <div class="game-title">10Y STOCK</div>
+        <span class="genre-badge genre-blue">주식 시뮬레이션</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/10y-stock">바로가기-&gt;</a>
       </article>
 
       <!-- 9. <제작 중> 전자오락수호대 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🕹️</div>
-          <div class="card-meta">
-            <div class="game-title"><span class="tag-wip">&lt;제작 중&gt;</span> <span class="tag-title-dark">전자오락수호대</span></div>
-            <span class="genre-badge genre-amber">시네마틱 플레이 웹툰</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🕹️</div>
+        <div class="game-title"><span class="tag-wip">&lt;제작 중&gt;</span> <span class="tag-title-dark">전자오락수호대</span></div>
+        <span class="genre-badge genre-amber">시네마틱 플레이 웹툰</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/gvg-tv">바로가기-&gt;</a>
       </article>
 
       <!-- 10. 야찌 룬 디펜스 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🎲</div>
-          <div class="card-meta">
-            <div class="game-title">야찌 룬 디펜스</div>
-            <span class="genre-badge genre-teal">주사위 롤 기반 디펜스</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🎲</div>
+        <div class="game-title">야찌 룬 디펜스</div>
+        <span class="genre-badge genre-teal">주사위 롤 기반 디펜스</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/rune-df">바로가기-&gt;</a>
       </article>
+
       <!-- 11. 기묘한 경매장 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🔨</div>
-          <div class="card-meta">
-            <div class="game-title">기묘한 경매장</div>
-            <span class="genre-badge genre-amber">경매 / 전략</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🔨</div>
+        <div class="game-title">기묘한 경매장</div>
+        <span class="genre-badge genre-amber">경매 / 전략</span>
         <a class="go-btn" href="https://curious-auction-online.j-oo97.chatgpt.site">바로가기-&gt;</a>
       </article>
 
       <!-- 12. 스무 살 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🌂</div>
-          <div class="card-meta">
-            <div class="game-title">스무 살</div>
-            <span class="genre-badge genre-blue">스토리텔링 게임북</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🌂</div>
+        <div class="game-title">스무 살</div>
+        <span class="genre-badge genre-blue">스토리텔링 게임북</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/twenty">바로가기-&gt;</a>
       </article>
 
       <!-- 13. 디펜스 캐슬 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🏰</div>
-          <div class="card-meta">
-            <div class="game-title">디펜스 캐슬</div>
-            <span class="genre-badge genre-red">디펜스/로그라이크</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🏰</div>
+        <div class="game-title">디펜스 캐슬</div>
+        <span class="genre-badge genre-red">디펜스/로그라이크</span>
         <a class="go-btn" href="https://ghkd326777-commits.github.io/d_ong93/df-castle">바로가기-&gt;</a>
       </article>
 
       <!-- 14. 동물의 왕 : 강육약식 -->
       <article class="game-card">
-        <div class="card-head">
-          <div class="icon-box" aria-hidden="true">🦁</div>
-          <div class="card-meta">
-            <div class="game-title">동물의 왕 : 강육약식</div>
-            <span class="genre-badge genre-amber">배팅/시뮬레이션/멀티</span>
-          </div>
-        </div>
+        <div class="icon-box" aria-hidden="true">🦁</div>
+        <div class="game-title">동물의 왕 : 강육약식</div>
+        <span class="genre-badge genre-amber">배팅/시뮬레이션/멀티</span>
         <a class="go-btn" href="https://animal-king-brawl-6e74.oakenpier16.chatgpt.site/">바로가기-&gt;</a>
+      </article>
+
+      <!-- 15. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 16. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 17. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 18. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 19. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 20. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
+      </article>
+
+      <!-- 21. Coming soon -->
+      <article class="game-card is-disabled" aria-disabled="true">
+        <div class="icon-box" aria-hidden="true">🔒</div>
+        <div class="game-title">coming soon</div>
+        <span class="genre-badge genre-muted">coming soon</span>
+        <div class="soon-btn">coming soon</div>
       </article>
     </section>
   </div>
