@@ -2377,6 +2377,13 @@
       // =========================================================================
       function stepFixed(dt) {
         if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+        if (state.mode === 'PLAYING' && state.feverTimer > 0) {
+          state.feverTimer = Math.max(0, state.feverTimer - dt);
+          if (state.feverTimer === 0) {
+            state.energy = 0;
+          }
+          updateEnergyHud();
+        }
         if (state.speechTimer > 0) state.speechTimer = Math.max(0, state.speechTimer - dt);
         if (world.wallTouchTimer > 0) world.wallTouchTimer = Math.max(0, world.wallTouchTimer - dt);
         if (world.cornerBlendTimer > 0) {
@@ -3374,7 +3381,8 @@
             if (isRev) ctx.scale(1, -1);
             ctx.font = '900 10px "Courier New", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(String(ob.hp), 0, isRev ? 4 : 0);
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(ob.hp), 0, 0);
             ctx.restore();
 
             drawGuideLabelLocal(wx + ob.w * 0.5, ob.h + 2, ob.arrow, ob.label, isRev);
@@ -3520,8 +3528,7 @@
           const headPos = edgeLocalToScreen(activeSeg.edgeIndex, activeSeg.dir, nomScreenDist + 8, Math.max(0, renderHeight) + 56);
           ctx.save();
           ctx.translate(Math.round(headPos.x), Math.round(headPos.y));
-          const textAngle = isRev ? g.angle + Math.PI : g.angle;
-          ctx.rotate(textAngle);
+          ctx.rotate(g.angle);
 
           ctx.font = '900 9px "Malgun Gothic", sans-serif';
           const textW = ctx.measureText(state.speechText).width;
