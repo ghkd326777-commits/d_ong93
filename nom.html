@@ -3021,6 +3021,7 @@
         ctx.translate(Math.round(cx), Math.round(-localHeightTop));
         if (flipY) {
           ctx.scale(1, -1);
+          ctx.rotate(Math.PI);
         }
         ctx.fillStyle = PALETTE.ink;
         ctx.textAlign = 'center';
@@ -3040,7 +3041,10 @@
         const mx = Math.round(visEnd - 12);
         ctx.save();
         ctx.translate(mx, -22);
-        if (isRev) ctx.scale(1, -1);
+        if (isRev) {
+          ctx.scale(1, -1);
+          ctx.rotate(Math.PI);
+        }
         ctx.fillStyle = PALETTE.ink;
         ctx.fillRect(-13, -10, 26, 16);
         ctx.fillStyle = PALETTE.white;
@@ -3381,7 +3385,10 @@
 
             ctx.save();
             ctx.translate(wx + ob.w * 0.5, wy + Math.round(ob.h * 0.54));
-            if (isRev) ctx.scale(1, -1);
+            if (isRev) {
+              ctx.scale(1, -1);
+              ctx.rotate(Math.PI);
+            }
             ctx.font = '900 10px "Courier New", monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -3531,7 +3538,7 @@
           const headPos = edgeLocalToScreen(activeSeg.edgeIndex, activeSeg.dir, nomScreenDist + 8, Math.max(0, renderHeight) + 56);
           ctx.save();
           ctx.translate(Math.round(headPos.x), Math.round(headPos.y));
-          ctx.rotate(g.angle);
+          ctx.rotate(isRev ? g.angle + Math.PI : g.angle);
 
           ctx.font = '900 9px "Malgun Gothic", sans-serif';
           const textW = ctx.measureText(state.speechText).width;
