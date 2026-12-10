@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>놈 (NOM) - 피처폰 원버튼 무한 러너</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #14181F;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', monospace, sans-serif;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 480px;
+    max-height: 860px;
+    background: #24B6E8;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  #game-wrap.lcd-mode {
+    filter: sepia(0.32) hue-rotate(38deg) saturate(0.72) contrast(1.08);
+  }
+  #lcd-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(10, 11, 14, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10, 11, 14, 0.05) 1px, transparent 1px);
+    background-size: 3px 3px;
+    z-index: 4;
+  }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .hud-left {
+    display: flex;
+    gap: 5px;
+    pointer-events: auto;
+  }
+  .hud-btn {
+    background: #0A0B0E;
+    color: #FFFFFF;
+    border: 2px solid #0A0B0E;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: -0.3px;
+  }
+  .hud-btn:active {
+    transform: translateY(1px);
+  }
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .hud-badges {
+    display: flex;
+    gap: 4px;
+  }
+  .badge {
+    background: #0A0B0E;
+    color: #FFFFFF;
+    border-radius: 5px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .badge.dir {
+    background: #FFFFFF;
+    color: #0A0B0E;
+    border: 2px solid #0A0B0E;
+    padding: 2px 6px;
+  }
+  .score-box {
+    text-align: right;
+    color: #FFFFFF;
+    text-shadow:
+      -1.5px -1.5px 0 #0A0B0E,
+       1.5px -1.5px 0 #0A0B0E,
+      -1.5px  1.5px 0 #0A0B0E,
+       1.5px  1.5px 0 #0A0B0E;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .best-line {
+    font-size: 11px;
+  }
+  .score-line {
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+  .fever-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .fever-label {
+    font-size: 11px;
+    font-weight: 900;
+    color: #FFFFFF;
+    text-shadow: -1px -1px 0 #0A0B0E, 1px -1px 0 #0A0B0E, -1px 1px 0 #0A0B0E, 1px 1px 0 #0A0B0E;
+  }
+  .fever-bar-bg {
+    width: 74px;
+    height: 10px;
+    background: #FFFFFF;
+    border: 2px solid #0A0B0E;
+    padding: 1px;
+  }
+  #fever-fill {
+    width: 0%;
+    height: 100%;
+    background: #0A0B0E;
+    transition: width 0.08s linear;
+  }
+  #bottom-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-shadow: -1px -1px 0 #0A0B0E, 1px -1px 0 #0A0B0E, -1px 1px 0 #0A0B0E, 1px 1px 0 #0A0B0E;
+    z-index: 9;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sys-toast {
+    position: absolute;
+    top: 94px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #FFFFFF;
+    color: #0A0B0E;
+    border: 3px solid #0A0B0E;
+    box-shadow: 4px 4px 0 #0A0B0E;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 900;
+    z-index: 15;
+    display: none;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 11, 14, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    padding: 20px;
+  }
+  #overlay.hidden {
+    display: none;
+  }
+  .card {
+    width: 100%;
+    max-width: 340px;
+    background: #FFFFFF;
+    border: 4px solid #0A0B0E;
+    border-radius: 18px;
+    box-shadow: 7px 7px 0 #0A0B0E;
+    padding: 28px 22px 24px;
+    text-align: center;
+    color: #0A0B0E;
+  }
+  .card-status {
+    display: inline-block;
+    background: #0A0B0E;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .card-status.hidden {
+    display: none;
+  }
+  .card-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 10px;
+  }
+  .card-sub {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0A0B0E;
+    margin-bottom: 22px;
+    line-height: 1.4;
+  }
+  .card-score {
+    font-size: 14px;
+    font-weight: 900;
+    margin-bottom: 16px;
+    padding: 8px;
+    border: 2px dashed #0A0B0E;
+    border-radius: 8px;
+  }
+  .card-score.hidden {
+    display: none;
+  }
+  .start-btn {
+    width: 100%;
+    background: #0A0B0E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    padding: 16px 14px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+  }
+  .start-btn:active {
+    transform: translateY(2px);
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap" class="lcd-mode">
+  <canvas id="gameCanvas"></canvas>
+  <div id="lcd-grid"></div>
+
+  <div id="hud">
+    <div class="hud-left">
+      <button type="button" class="hud-btn" id="pauseBtn">일시정지</button>
+      <button type="button" class="hud-btn" id="soundBtn">소리 켬</button>
+      <button type="button" class="hud-btn" id="lcdBtn">LCD 켬</button>
+    </div>
+    <div class="hud-right">
+      <div class="hud-badges">
+        <span class="badge" id="sideBadge">하단바닥</span>
+        <span class="badge dir" id="dirBadge">정방향 ▶</span>
+        <span class="badge" id="lvlBadge">LV.1</span>
+      </div>
+      <div class="score-box">
+        <div class="best-line">최고 <span id="bestTxt">0000</span></div>
+        <div class="score-line">점수 <span id="scoreTxt">0000</span></div>
+        <div class="fever-row">
+          <span class="fever-label">E</span>
+          <div class="fever-bar-bg"><div id="fever-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sys-toast"></div>
+  <div id="bottom-hint">터치: 점프 · 공중: 2단 공중제비 · 코너점프 & 벽짚기 타이밍 터치 필수!</div>
+
+  <div id="overlay">
+    <div class="card">
+      <div class="card-status hidden" id="cardStatus"></div>
+      <div class="card-title" id="cardTitle">놈 (NOM)</div>
+      <div class="card-sub" id="cardSub">화면 터치로 점프 &amp; 2단 공중제비!</div>
+      <div class="card-score hidden" id="cardScore"></div>
+      <button type="button" class="start-btn" id="startBtn">달리기 시작!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const wrap = document.getElementById('game-wrap');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const lcdBtn = document.getElementById('lcdBtn');
+  const sideBadge = document.getElementById('sideBadge');
+  const dirBadge = document.getElementById('dirBadge');
+  const lvlBadge = document.getElementById('lvlBadge');
+  const bestTxt = document.getElementById('bestTxt');
+  const scoreTxt = document.getElementById('scoreTxt');
+  const feverFill = document.getElementById('fever-fill');
+  const sysToast = document.getElementById('sys-toast');
+
+  const overlay = document.getElementById('overlay');
+  const cardStatus = document.getElementById('cardStatus');
+  const cardTitle = document.getElementById('cardTitle');
+  const cardSub = document.getElementById('cardSub');
+  const cardScore = document.getElementById('cardScore');
+  const startBtn = document.getElementById('startBtn');
+
+  const INK = '#0A0B0E';
+  const SKY = '#24B6E8';
+  const WHITE = '#FFFFFF';
+
+  let W = 390;
+  let H = 760;
+  const SIDE_NAMES = ['하단바닥', '우측벽면', '상단천장', '좌측벽면'];
+
+  function resize() {
+    const rect = wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, Math.floor(rect.width));
+    H = Math.max(480, Math.floor(rect.height));
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let audioCtx = null;
+  let soundOn = true;
+  let lcdOn = true;
+
+  function playTone(freq, dur, type = 'square', slide = 0, vol = 0.08) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slide !== 0) {
+        osc.frequency.linearRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  let toastTimer = 0;
+  function showToast(msg, sec = 1.8) {
+    if (!sysToast) return;
+    sysToast.textContent = msg;
+    sysToast.style.display = 'block';
+    toastTimer = sec;
+  }
+
+  let bestScore = 0;
+  try {
+    bestScore = parseInt(localStorage.getItem('nom_runner_best') || '0', 10) || 0;
+  } catch (e) {}
+  bestTxt.textContent = String(bestScore).padStart(4, '0');
+
+  const GRAVITY = 2150;
+  const JUMP1_V = 610;
+  const JUMP2_V = 530;
+
+  let state = 'start';
+  let score = 0;
+  let level = 1;
+  let prevLevel = 1;
+  let fever = 0;
+  let feverActive = false;
+  let feverTime = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let hitStop = 0;
+  let worldTime = 0;
+  let visualAngle = 0;
+
+  let side = 0;
+  let dir = 1;
+  let trackLen = 420;
+  let nomPos = 55;
+  let nomY = 0;
+  let nomVy = 0;
+  let jumpsUsed = 0;
+  let runFrame = 0;
+  let flipSpin = 0;
+  let speech = '달려라 놈!';
+  let speechTimer = 2.0;
+
+  let endType = 'corner';
+  let flipWindowTriggered = false;
+  let hazards = [];
+  let pits = [];
+  let projectiles = [];
+  let particles = [];
+
+  let deathType = 'normal';
+  let deathTimer = 0;
+  let deathReason = '';
+  let crashWallX = 0;
+  let crashY = 0;
+  let crashVy = 0;
+
+  function getTrackMetrics(s) {
+    const padX = 26;
+    const topY = 122;
+    const botY = H - 34;
+    if (s === 0) return { x1: padX, y1: botY, x2: W - padX, y2: botY, len: W - padX * 2 };
+    if (s === 1) return { x1: W - padX, y1: botY, x2: W - padX, y2: topY, len: botY - topY };
+    if (s === 2) return { x1: W - padX, y1: topY, x2: padX, y2: topY, len: W - padX * 2 };
+    return { x1: padX, y1: topY, x2: padX, y2: botY, len: botY - topY };
+  }
+
+  function buildSegment(s, d, lvl, isFirst = false) {
+    const m = getTrackMetrics(s);
+    trackLen = m.len;
+    hazards = [];
+    pits = [];
+    projectiles = [];
+    flipWindowTriggered = false;
+
+    if (isFirst) {
+      endType = 'corner';
+      hazards.push({
+        type: 'high_tower',
+        pos: Math.min(trackLen - 95, Math.max(185, trackLen * 0.62)),
+        w: 22,
+        h: 78,
+        needDouble: true,
+        label: '▲▲
+2단점프',
+        passed: false
+      });
+      return;
+    }
+
+    endType = (lvl >= 2 && Math.random() < 0.34) ? 'wallflip' : 'corner';
+
+    const startSafe = 95;
+    const endSafe = endType === 'wallflip' ? 128 : 92;
+    const usable = trackLen - startSafe - endSafe;
+    if (usable < 90) return;
+
+    if (lvl >= 10) {
+      buildLv10ComboSegment(usable, startSafe, d, lvl);
+      return;
+    }
+
+    const count = lvl >= 6 ? 2 : (usable > 270 && lvl >= 3 && Math.random() < 0.45 ? 2 : 1);
+    const step = usable / count;
+
+    for (let i = 0; i < count; i++) {
+      const zoneStart = startSafe + i * step + 14;
+      const zoneEnd = startSafe + (i + 1) * step - 14;
+      if (zoneEnd <= zoneStart) continue;
+      const pos = zoneStart + Math.random() * (zoneEnd - zoneStart);
+      spawnSingleHazard(pos, d, lvl);
+    }
+  }
+
+  function buildLv10ComboSegment(usable, startSafe, d, lvl) {
+    const speed = getBaseSpeed(lvl);
+    const fairRecoveryGap = Math.max(138, Math.round(speed * 0.56));
+    const comboKind = Math.floor(Math.random() * 5);
+
+    const p1 = startSafe + 24;
+    const p2 = p1 + fairRecoveryGap;
+    const maxPos = startSafe + usable - 16;
+
+    if (comboKind === 0) {
+      hazards.push({
+        type: 'banana',
+        pos: p1,
+        w: 24,
+        h: 16,
+        label: '미끄럼',
+        passed: false
+      });
+      if (p2 <= maxPos) {
+        hazards.push({
+          type: 'spike_low',
+          pos: p2,
+          w: 20,
+          h: 26,
+          label: '▲',
+          passed: false
+        });
+      }
+    } else if (comboKind === 1) {
+      hazards.push({
+        type: 'spring',
+        pos: p1,
+        w: 24,
+        h: 16,
+        label: '▼ 점프금지',
+        passed: false
+      });
+      if (p2 <= maxPos) {
+        projectiles.push({
+          pos: Math.min(trackLen - 28, p2 + 52),
+          y: 66,
+          r: 8,
+          vx: -175,
+          reflected: false
+        });
+      }
+    } else if (comboKind === 2) {
+      hazards.push({
+        type: 'holo_spike',
+        pos: p1,
+        w: 22,
+        h: 28,
+        topSpikeY: 74,
+        label: '가짜?',
+        passed: false
+      });
+      if (p2 <= maxPos) {
+        hazards.push({
+          type: 'pop_pillar',
+          pos: p2,
+          w: 22,
+          h: 82,
+          curH: 8,
+          needDouble: true,
+          label: '▲▲
+2단점프!',
+          passed: false
+        });
+      }
+    } else if (comboKind === 3) {
+      hazards.push({
+        type: 'high_wire',
+        pos: p1,
+        w: 36,
+        h: 14,
+        y: 38,
+        label: '▼ 점프금지',
+        passed: false
+      });
+      if (p2 <= maxPos) {
+        hazards.push({
+          type: 'mash_wall',
+          pos: p2,
+          w: 24,
+          h: 86,
+          hp: 3,
+          maxHp: 3,
+          label: '★ 연타돌파',
+          passed: false
+        });
+      }
+    } else {
+      pits.push({
+        pos: p1,
+        w: 112,
+        needDouble: true,
+        label: '▲▲ 2단점프!',
+        passed: false
+      });
+      if (p2 + 24 <= maxPos) {
+        projectiles.push({
+          pos: Math.min(trackLen - 26, p2 + 65),
+          y: 22,
+          r: 8,
+          vx: -185,
+          reflected: false
+        });
+      }
+    }
+  }
+
+  function spawnSingleHazard(pos, d, lvl) {
+    const pool = [
+      'spike_low',
+      'spike_double',
+      'pit_normal',
+      'pit_wide',
+      'pop_pillar',
+      'high_tower',
+      'banana',
+      'holo_spike',
+      'high_wire',
+      'spring',
+      'crusher',
+      'saw_move',
+      'projectile',
+      'mash_wall',
+      'laser_pulse',
+      'wind_gust',
+      'fake_coin',
+      'tomb_totem'
+    ];
+    const maxIdx = Math.min(pool.length, 6 + lvl * 2);
+    const kind = pool[Math.floor(Math.random() * maxIdx)];
+
+    if (kind === 'pit_normal') {
+      pits.push({ pos, w: 66, needDouble: false, label: '▲', passed: false });
+      return;
+    }
+    if (kind === 'pit_wide') {
+      pits.push({ pos, w: 112, needDouble: true, label: '▲▲ 2단점프!', passed: false });
+      return;
+    }
+    if (kind === 'projectile') {
+      projectiles.push({
+        pos: Math.min(trackLen - 30, pos + 70),
+        y: Math.random() < 0.5 ? 20 : 56,
+        r: 8,
+        vx: -165 - lvl * 6,
+        reflected: false
+      });
+      return;
+    }
+
+    const map = {
+      spike_low:    { w: 18, h: 28, label: '▲' },
+      spike_double: { w: 34, h: 30, label: '▲' },
+      pop_pillar:   { w: 22, h: 82, curH: 6, needDouble: true, label: '▲▲
+2단점프!' },
+      high_tower:   { w: 22, h: 78, needDouble: true, label: '▲▲
+2단점프' },
+      banana:       { w: 24, h: 16, label: '미끄럼' },
+      holo_spike:   { w: 22, h: 28, topSpikeY: 74, label: '가짜?' },
+      high_wire:    { w: 38, h: 14, y: 38, label: '▼ 점프금지' },
+      spring:       { w: 24, h: 16, label: '▼ 점프금지' },
+      crusher:      { w: 28, h: 46, phase: Math.random() * 6, label: '!' },
+      saw_move:     { w: 24, h: 24, basePos: pos, phase: Math.random() * 6, label: '▲' },
+      mash_wall:    { w: 24, h: 88, hp: 3, maxHp: 3, label: '★ 연타돌파' },
+      laser_pulse:  { w: 16, h: 84, phase: Math.random() * 6, label: '!' },
+      wind_gust:    { w: 28, h: 64, label: '역풍' },
+      fake_coin:    { w: 20, h: 20, y: 46, label: '?' },
+      tomb_totem:   { w: 24, h: 52, label: '▲' }
+    };
+    const cfg = map[kind] || map.spike_low;
+    hazards.push(Object.assign({ type: kind, pos, passed: false }, cfg));
+  }
+
+  function getBaseSpeed(lvl) {
+    return Math.min(340, 195 + (lvl - 1) * 13);
+  }
+
+  function resetGame() {
+    score = 0;
+    level = 1;
+    prevLevel = 1;
+    fever = 0;
+    feverActive = false;
+    feverTime = 0;
+    shakeTime = 0;
+    hitStop = 0;
+    side = 0;
+    dir = 1;
+    visualAngle = 0;
+    nomPos = 52;
+    nomY = 0;
+    nomVy = 0;
+    jumpsUsed = 0;
+    flipSpin = 0;
+    deathType = 'normal';
+    deathTimer = 0;
+    particles = [];
+    speech = '달려라 놈!';
+    speechTimer = 1.8;
+
+    scoreTxt.textContent = '0000';
+    lvlBadge.textContent = 'LV.1';
+    sideBadge.textContent = SIDE_NAMES[0];
+    dirBadge.textContent = '정방향 ▶';
+    feverFill.style.width = '0%';
+
+    buildSegment(0, 1, 1, true);
+    state = 'playing';
+    overlay.classList.add('hidden');
+    playTone(520, 0.08, 'square', 220);
+  }
+
+  function spawnBurst(x, y, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 60 + Math.random() * 140;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 3 + Math.floor(Math.random() * 3),
+        life: 0.35 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function addScore(pts) {
+    score += pts;
+    const shown = Math.floor(score);
+    scoreTxt.textContent = String(shown).padStart(4, '0');
+    if (shown > bestScore) {
+      bestScore = shown;
+      bestTxt.textContent = String(bestScore).padStart(4, '0');
+      try { localStorage.setItem('nom_runner_best', String(bestScore)); } catch (e) {}
+    }
+    level = Math.min(20, 1 + Math.floor(shown / 120));
+    lvlBadge.textContent = 'LV.' + level;
+    if (level >= 10 && prevLevel < 10) {
+      showToast('LV.10 돌파! 다이내믹 콤보 패턴 가동!', 2.4);
+      playTone(660, 0.12, 'square', 330);
+    }
+    prevLevel = level;
+  }
+
+  function addFever(amt) {
+    if (feverActive) return;
+    fever = Math.min(100, fever + amt);
+    feverFill.style.width = fever + '%';
+    if (fever >= 100) {
+      feverActive = true;
+      feverTime = 5.0;
+      speech = '피버 무적 돌진!!';
+      speechTimer = 2.0;
+      showToast('E 게이지 MAX! 5초 무적 돌진!', 2.0);
+      playTone(440, 0.12, 'square', 440);
+    }
+  }
+
+  function triggerWallCrash(reason, wallPos) {
+    if (state !== 'playing') return;
+    state = 'dying';
+    deathType = 'wallCrash';
+    deathTimer = 1.05;
+    deathReason = reason;
+    crashWallX = wallPos;
+    crashY = nomY;
+    crashVy = 20;
+    hitStop = 0.08;
+    shakeTime = 0.35;
+    shakeMag = 8;
+    speech = '쾅! 납작해졌다!';
+    speechTimer = 1.5;
+    playTone(130, 0.22, 'sawtooth', -70, 0.12);
+    const wp = trackToWorld(side, wallPos, Math.max(12, nomY));
+    spawnBurst(wp.x, wp.y, 14);
+  }
+
+  function triggerNormalDeath(reason) {
+    if (state !== 'playing') return;
+    state = 'dying';
+    deathType = 'normal';
+    deathTimer = 0.95;
+    deathReason = reason;
+    nomVy = 360;
+    hitStop = 0.07;
+    shakeTime = 0.3;
+    shakeMag = 7;
+    speech = '으악! 당했다!';
+    speechTimer = 1.5;
+    playTone(180, 0.24, 'sawtooth', -110, 0.11);
+    const wp = trackToWorld(side, nomPos, Math.max(10, nomY));
+    spawnBurst(wp.x, wp.y, 12);
+  }
+
+  function showGameOver() {
+    state = 'gameover';
+    cardStatus.textContent = '게임 오버';
+    cardStatus.classList.remove('hidden');
+    cardTitle.textContent = '놈 (NOM)';
+    cardSub.textContent = deathReason || '함정에 걸렸습니다!';
+    cardScore.textContent = '최종 점수 ' + String(Math.floor(score)).padStart(4, '0') + ' · 최고 ' + String(bestScore).padStart(4, '0');
+    cardScore.classList.remove('hidden');
+    startBtn.textContent = '다시 달리기!';
+    overlay.classList.remove('hidden');
+  }
+
+  function handleActionInput() {
+    if (state === 'start' || state === 'gameover') {
+      resetGame();
+      return;
+    }
+    if (state === 'paused') {
+      togglePause();
+      return;
+    }
+    if (state !== 'playing') return;
+
+    const distToEnd = dir === 1 ? (trackLen - nomPos) : nomPos;
+
+    // 1. 벽 짚기 타이밍 입력 판정
+    if (endType === 'wallflip' && distToEnd <= 118 && distToEnd >= 4) {
+      dir *= -1;
+      dirBadge.textContent = dir === 1 ? '정방향 ▶' : '◀ 역방향';
+      nomVy = Math.max(nomVy, 290);
+      jumpsUsed = 1;
+      flipSpin = Math.PI * 2;
+      speech = '⇄ 벽 짚기 성공!';
+      speechTimer = 1.1;
+      addScore(25);
+      addFever(14);
+      playTone(620, 0.09, 'square', 240);
+      const wp = trackToWorld(side, dir === -1 ? trackLen : 0, Math.max(14, nomY));
+      spawnBurst(wp.x, wp.y, 8);
+      endType = 'corner';
+      return;
+    }
+
+    // 2. 연타 돌파 장벽 / 투사체 근접 반사
+    for (let i = 0; i < hazards.length; i++) {
+      const h = hazards[i];
+      if (h.type === 'mash_wall' && h.hp > 0 && Math.abs(h.pos - nomPos) < 62) {
+        h.hp--;
+        shakeTime = 0.08;
+        shakeMag = 3;
+        playTone(320 + (3 - h.hp) * 140, 0.06, 'square', 80);
+        const wp = trackToWorld(side, h.pos, 32);
+        spawnBurst(wp.x, wp.y, 6);
+        if (h.hp <= 0) {
+          h.passed = true;
+          speech = '★ 장벽 격파!';
+          speechTimer = 1.0;
+          addScore(30);
+          addFever(16);
+        } else {
+          speech = '연타! (' + h.hp + ')';
+          speechTimer = 0.6;
+        }
+        return;
+      }
+    }
+
+    for (let i = 0; i < projectiles.length; i++) {
+      const p = projectiles[i];
+      if (!p.reflected && Math.abs(p.pos - nomPos) < 54 && Math.abs(p.y - (nomY + 18)) < 36) {
+        p.reflected = true;
+        p.vx = Math.abs(p.vx) * 1.8;
+        speech = '◀ 투사체 반사!';
+        speechTimer = 1.0;
+        addScore(20);
+        addFever(14);
+        playTone(740, 0.08, 'square', 280);
+        return;
+      }
+    }
+
+    // 3. 1단 점프 & 2단 공중제비
+    if (nomY <= 1 && jumpsUsed === 0) {
+      nomVy = JUMP1_V;
+      jumpsUsed = 1;
+      playTone(380, 0.08, 'square', 180);
+    } else if (jumpsUsed === 1) {
+      nomVy = JUMP2_V;
+      jumpsUsed = 2;
+      flipSpin = Math.PI * 2;
+      playTone(540, 0.09, 'square', 260);
+    }
+  }
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      pauseBtn.textContent = '계속하기';
+      cardStatus.textContent = '일시정지';
+      cardStatus.classList.remove('hidden');
+      cardTitle.textContent = '놈 (NOM)';
+      cardSub.textContent = '잠시 숨 고르는 중...';
+      cardScore.classList.add('hidden');
+      startBtn.textContent = '계속 달리기!';
+      overlay.classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = 'playing';
+      pauseBtn.textContent = '일시정지';
+      overlay.classList.add('hidden');
+    }
+  }
+
+  startBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state === 'paused') togglePause();
+    else resetGame();
+  });
+
+  pauseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePause();
+  });
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '소리 켬' : '소리 끔';
+    if (soundOn) playTone(520, 0.06, 'square', 120);
+  });
+
+  lcdBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    lcdOn = !lcdOn;
+    lcdBtn.textContent = lcdOn ? 'LCD 켬' : 'LCD 끔';
+    wrap.classList.toggle('lcd-mode', lcdOn);
+  });
+
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    handleActionInput();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') {
+      e.preventDefault();
+      handleActionInput();
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state === 'playing' || state === 'paused') togglePause();
+    }
+  });
+
+  function trackToWorld(s, pos, h) {
+    const m = getTrackMetrics(s);
+    if (s === 0) return { x: m.x1 + pos, y: m.y1 - h };
+    if (s === 1) return { x: m.x1 - h, y: m.y1 - pos };
+    if (s === 2) return { x: m.x1 - pos, y: m.y1 + h };
+    return { x: m.x1 + h, y: m.y1 + pos };
+  }
+
+  function update(dt) {
+    worldTime += dt;
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0 && sysToast) sysToast.style.display = 'none';
+    }
+    if (speechTimer > 0) {
+      speechTimer -= dt;
+      if (speechTimer <= 0) speech = '';
+    }
+    if (shakeTime > 0) shakeTime -= dt;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (state === 'dying') {
+      deathTimer -= dt;
+      if (deathType === 'wallCrash') {
+        crashY = Math.max(0, crashY - 55 * dt);
+      } else {
+        nomVy -= GRAVITY * 0.75 * dt;
+        nomY += nomVy * dt;
+      }
+      if (deathTimer <= 0) showGameOver();
+      return;
+    }
+
+    if (state !== 'playing') return;
+
+    if (hitStop > 0) {
+      hitStop -= dt;
+      return;
+    }
+
+    if (feverActive) {
+      feverTime -= dt;
+      fever = Math.max(0, (feverTime / 5.0) * 100);
+      feverFill.style.width = fever + '%';
+      if (feverTime <= 0) {
+        feverActive = false;
+        fever = 0;
+        feverFill.style.width = '0%';
+      }
+    }
+
+    const baseSpeed = getBaseSpeed(level);
+    const speed = feverActive ? baseSpeed * 1.42 : baseSpeed;
+
+    nomPos += dir * speed * dt;
+    addScore(speed * dt * 0.085);
+
+    if (nomY > 0 || nomVy > 0) {
+      nomVy -= GRAVITY * dt;
+      nomY += nomVy * dt;
+      if (nomY <= 0) {
+        nomY = 0;
+        nomVy = 0;
+        jumpsUsed = 0;
+        flipSpin = 0;
+      }
+    }
+
+    if (flipSpin > 0) {
+      flipSpin = Math.max(0, flipSpin - dt * 15);
+    }
+    if (nomY === 0) {
+      runFrame += dt * (speed * 0.075);
+    }
+
+    // 구덩이 판정
+    for (let i = 0; i < pits.length; i++) {
+      const pit = pits[i];
+      const half = pit.w * 0.5;
+      if (!pit.passed && ((dir === 1 && nomPos > pit.pos + half) || (dir === -1 && nomPos < pit.pos - half))) {
+        pit.passed = true;
+        addScore(15);
+        addFever(10);
+      }
+      if (!feverActive && Math.abs(nomPos - pit.pos) < half - 8 && nomY <= 2) {
+        triggerNormalDeath(pit.needDouble ? '넓은 구덩이는 2단 공중제비로 건너야 합니다!' : '구덩이에 빠졌습니다!');
+        return;
+      }
+    }
+
+    // 투사체 업데이트 및 판정
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.pos += dir * p.vx * dt;
+      if (p.pos < -30 || p.pos > trackLen + 30) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+      if (!p.reflected && !feverActive) {
+        if (Math.abs(p.pos - nomPos) < 13 && Math.abs(p.y - (nomY + 17)) < 18) {
+          triggerNormalDeath('날아오는 탄환에 맞았습니다!');
+          return;
+        }
+      }
+    }
+
+    // 함정 업데이트 및 판정
+    for (let i = 0; i < hazards.length; i++) {
+      const h = hazards[i];
+
+      if (h.type === 'pop_pillar') {
+        const dist = Math.abs(h.pos - nomPos);
+        const targetH = dist < 135 ? h.h : 8;
+        h.curH += (targetH - h.curH) * Math.min(1, dt * 14);
+      } else if (h.type === 'saw_move') {
+        h.pos = h.basePos + Math.sin(worldTime * 3.4 + h.phase) * 26;
+      }
+
+      const halfW = h.w * 0.5;
+      if (!h.passed && ((dir === 1 && nomPos > h.pos + halfW) || (dir === -1 && nomPos < h.pos - halfW))) {
+        h.passed = true;
+        addScore(12);
+        addFever(8);
+      }
+
+      const distX = Math.abs(nomPos - h.pos);
+      if (distX >= halfW + 6) continue;
+
+      if (feverActive) {
+        if (!h.passed) {
+          h.passed = true;
+          const wp = trackToWorld(side, h.pos, 24);
+          spawnBurst(wp.x, wp.y, 8);
+          playTone(680, 0.05, 'square', 150);
+        }
+        continue;
+      }
+
+      if (h.type === 'banana') {
+        if (nomY < 14 && !h.slipped) {
+          h.slipped = true;
+          dir *= -1;
+          dirBadge.textContent = dir === 1 ? '정방향 ▶' : '◀ 역방향';
+          speech = '미끄덩! 방향 역전!';
+          speechTimer = 1.3;
+          playTone(460, 0.14, 'triangle', -240);
+        }
+        continue;
+      }
+
+      if (h.type === 'holo_spike') {
+        if (nomY > 42) {
+          triggerNormalDeath('연한 홀로그램에 속아 천장 가시에 찔렸습니다!');
+          return;
+        }
+        continue;
+      }
+
+      if (h.type === 'high_wire') {
+        if (nomY + 32 > h.y) {
+          triggerNormalDeath('고압선 아래는 점프하지 말고 통과하세요!');
+          return;
+        }
+        continue;
+      }
+
+      if (h.type === 'spring') {
+        if (nomY < 16) {
+          nomVy = 760;
+          jumpsUsed = 2;
+          flipSpin = Math.PI * 2;
+          speech = '스프링 강제 발사!';
+          speechTimer = 1.0;
+          playTone(300, 0.14, 'square', 420);
+        }
+        continue;
+      }
+
+      if (h.type === 'fake_coin') {
+        if (Math.abs((nomY + 18) - h.y) < 20) {
+          triggerNormalDeath('가짜 물음표 함정이었습니다!');
+          return;
+        }
+        continue;
+      }
+
+      if (h.type === 'wind_gust') {
+        nomPos -= dir * speed * 0.42 * dt;
+        continue;
+      }
+
+      if (h.type === 'crusher') {
+        const drop = (Math.sin(worldTime * 3.6 + h.phase) + 1) * 0.5;
+        const bottomGap = 44 * (1 - drop);
+        if (bottomGap < 26 && nomY < 32) {
+          triggerNormalDeath('프레스에 납작하게 눌렸습니다!');
+          return;
+        }
+        continue;
+      }
+
+      if (h.type === 'laser_pulse') {
+        const active = Math.sin(worldTime * 4.2 + h.phase) > 0.25;
+        if (active && nomY < h.h) {
+          triggerNormalDeath('펄스 레이저에 감전되었습니다!');
+          return;
+        }
+        continue;
+      }
+
+      if (h.type === 'mash_wall') {
+        if (h.hp > 0) {
+          triggerWallCrash('연타 돌파 장벽은 연속 터치로 부숴야 합니다!', h.pos - dir * halfW);
+          return;
+        }
+        continue;
+      }
+
+      const effH = h.type === 'pop_pillar' ? h.curH : h.h;
+      if (nomY < effH - 4) {
+        triggerNormalDeath(h.needDouble ? '높은 장애물은 2단 점프로 넘어야 합니다!' : '장애물에 부딪혔습니다!');
+        return;
+      }
+    }
+
+    // 트랙 끝 도달 판정 (코너 점프 필수 / 벽 짚기 터치 필수)
+    const reachedEnd = (dir === 1 && nomPos >= trackLen - 8) || (dir === -1 && nomPos <= 8);
+    if (reachedEnd) {
+      const wallPos = dir === 1 ? trackLen : 0;
+
+      if (feverActive) {
+        side = (side + dir + 4) % 4;
+        sideBadge.textContent = SIDE_NAMES[side];
+        buildSegment(side, dir, level, false);
+        nomPos = dir === 1 ? 12 : trackLen - 12;
+        return;
+      }
+
+      if (endType === 'wallflip') {
+        triggerWallCrash('벽 짚기(⇄) 구간에서 타이밍 맞춰 터치해야 합니다!', wallPos);
+        return;
+      }
+
+      if (nomY <= 12) {
+        triggerWallCrash('코너 모서리 벽은 점프해서 넘어야 90° 회전합니다!', wallPos);
+        return;
+      }
+
+      // 코너 회전 성공
+      side = (side + dir + 4) % 4;
+      sideBadge.textContent = SIDE_NAMES[side];
+      buildSegment(side, dir, level, false);
+      nomPos = dir === 1 ? 14 : trackLen - 14;
+      nomVy = Math.max(nomVy, 210);
+      addScore(20);
+      addFever(12);
+      playTone(500, 0.08, 'square', 200);
+    }
+  }
+
+  function drawBananaDot(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = INK;
+    const pixels = [
+      [10,0],[11,0],[12,0],
+      [9,1],[10,1],[11,1],
+      [8,2],[9,2],[10,2],[11,2],
+      [7,3],[8,3],[9,3],[10,3],[11,3],[12,3],
+      [6,4],[7,4],[8,4],[11,4],[12,4],[13,4],
+      [5,5],[6,5],[7,5],[12,5],[13,5],[14,5],
+      [4,6],[5,6],[6,6],[10,6],[11,6],[13,6],[14,6],[15,6],
+      [3,7],[4,7],[5,7],[9,7],[10,7],[11,7],[14,7],[15,7],[16,7],
+      [2,8],[3,8],[4,8],[8,8],[9,8],[10,8],[15,8],[16,8],[17,8],
+      [1,9],[2,9],[3,9],[7,9],[8,9],[9,9],[16,9],[17,9],[18,9],
+      [0,10],[1,10],[2,10],[6,10],[7,10],[17,10],[18,10],[19,10],
+      [0,11],[1,11],[5,11],[6,11],[18,11],[19,11],[20,11],
+      [1,12],[2,12],[4,12],[5,12],[18,12],[19,12],
+      [3,14],[4,14],[5,14],[6,14],[7,14],[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[14,14],[15,14],[16,14]
+    ];
+    for (let i = 0; i < pixels.length; i++) {
+      ctx.fillRect(pixels[i][0] - 10, -15 + pixels[i][1], 1.2, 1.2);
+    }
+    ctx.restore();
+  }
+
+  function drawNomSprite(x, y, frame, spinning, crashed) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (crashed) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(-4, -28, 7, 28);
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(-3, -24, 2, 2);
+      ctx.fillRect(-3, -19, 2, 2);
+      ctx.restore();
+      return;
+    }
+    if (spinning > 0) {
+      ctx.translate(0, -15);
+      ctx.rotate(spinning * dir);
+      ctx.translate(0, 15);
+    }
+    ctx.fillStyle = INK;
+    // 머리
+    ctx.fillRect(-5, -31, 10, 9);
+    // 눈
+    ctx.fillStyle = WHITE;
+    ctx.fillRect(dir === 1 ? 2 : -4, -28, 2, 2);
+    ctx.fillStyle = INK;
+    // 목 & 몸통
+    ctx.fillRect(-3, -22, 6, 11);
+    // 팔 & 다리 애니메이션
+    const step = Math.floor(frame) % 4;
+    if (nomY > 1) {
+      ctx.fillRect(-8, -21, 5, 3);
+      ctx.fillRect(3, -24, 5, 3);
+      ctx.fillRect(-7, -11, 5, 6);
+      ctx.fillRect(2, -13, 6, 5);
+    } else if (step === 0 || step === 2) {
+      ctx.fillRect(-7, -20, 4, 6);
+      ctx.fillRect(3, -20, 4, 6);
+      ctx.fillRect(-3, -11, 3, 11);
+      ctx.fillRect(1, -11, 3, 11);
+    } else if (step === 1) {
+      ctx.fillRect(-9, -21, 6, 3);
+      ctx.fillRect(3, -18, 5, 3);
+      ctx.fillRect(-8, -11, 5, 4);
+      ctx.fillRect(-9, -7, 3, 7);
+      ctx.fillRect(2, -11, 4, 6);
+      ctx.fillRect(5, -6, 3, 6);
+    } else {
+      ctx.fillRect(-7, -18, 4, 4);
+      ctx.fillRect(3, -22, 6, 3);
+      ctx.fillRect(-5, -11, 4, 7);
+      ctx.fillRect(2, -11, 6, 4);
+      ctx.fillRect(6, -8, 3, 8);
+    }
+    ctx.restore();
+  }
+
+  function drawLabel(text, x, y) {
+    const lines = text.split('
+');
+    ctx.fillStyle = INK;
+    ctx.font = '900 10px monospace';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], x, y - (lines.length - 1 - i) * 11);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = SKY;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * shakeMag * 2;
+      const sy = (Math.random() - 0.5) * shakeMag * 2;
+      ctx.translate(sx, sy);
+    }
+
+    const m = getTrackMetrics(side);
+    const angle = -side * (Math.PI / 2);
+
+    ctx.save();
+    ctx.translate(m.x1, m.y1);
+    ctx.rotate(angle);
+
+    // 1. 현재 트랙 점선 바닥 (구덩이 구간 제외)
+    ctx.fillStyle = INK;
+    const dashW = 14;
+    const gapW = 8;
+    for (let px = 0; px < trackLen; px += dashW + gapW) {
+      const segMid = px + dashW * 0.5;
+      let inPit = false;
+      for (let i = 0; i < pits.length; i++) {
+        if (Math.abs(segMid - pits[i].pos) < pits[i].w * 0.5) {
+          inPit = true;
+          break;
+        }
+      }
+      if (!inPit) {
+        ctx.fillRect(px, 0, Math.min(dashW, trackLen - px), 4);
+      }
+    }
+
+    // 2. 구덩이 라벨 표시
+    for (let i = 0; i < pits.length; i++) {
+      const pit = pits[i];
+      ctx.fillStyle = INK;
+      ctx.fillRect(pit.pos - pit.w * 0.5 - 3, 0, 3, 12);
+      ctx.fillRect(pit.pos + pit.w * 0.5, 0, 3, 12);
+      drawLabel(pit.label, pit.pos, 22);
+    }
+
+    // 3. 트랙 끝 코너 / 벽 짚기 표식
+    const endX = dir === 1 ? trackLen : 0;
+    if (endType === 'wallflip') {
+      ctx.fillStyle = INK;
+      ctx.fillRect(endX - 4, -56, 8, 56);
+      drawLabel('⇄ 터치!', endX - dir * 32, -62);
+    } else {
+      ctx.fillStyle = INK;
+      ctx.fillRect(endX - 2, -26, 4, 26);
+      drawLabel('▲ 코너점프!', endX - dir * 38, -32);
+    }
+
+    // 4. 함정 렌더링
+    for (let i = 0; i < hazards.length; i++) {
+      const h = hazards[i];
+      if (h.type === 'mash_wall' && h.hp <= 0) continue;
+
+      if (h.type === 'banana') {
+        drawBananaDot(h.pos, 0);
+        drawLabel(h.label, h.pos, -20);
+        continue;
+      }
+
+      if (h.type === 'holo_spike') {
+        ctx.save();
+        ctx.globalAlpha = 0.26;
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.moveTo(h.pos - 10, 0);
+        ctx.lineTo(h.pos, -h.h);
+        ctx.lineTo(h.pos + 10, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 상단 실제 흑색 가시
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.moveTo(h.pos - 10, -h.topSpikeY);
+        ctx.lineTo(h.pos, -h.topSpikeY + 18);
+        ctx.lineTo(h.pos + 10, -h.topSpikeY);
+        ctx.closePath();
+        ctx.fill();
+        drawLabel(h.label, h.pos, -h.topSpikeY - 6);
+        continue;
+      }
+
+      if (h.type === 'high_wire') {
+        ctx.fillStyle = INK;
+        ctx.fillRect(h.pos - h.w * 0.5, -h.y - h.h, h.w, h.h);
+        drawLabel(h.label, h.pos, -h.y - h.h - 6);
+        continue;
+      }
+
+      if (h.type === 'spring') {
+        ctx.fillStyle = INK;
+        ctx.fillRect(h.pos - 12, -5, 24, 5);
+        ctx.fillRect(h.pos - 8, -11, 16, 3);
+        ctx.fillRect(h.pos - 11, -16, 22, 4);
+        drawLabel(h.label, h.pos, -22);
+        continue;
+      }
+
+      if (h.type === 'fake_coin') {
+        ctx.fillStyle = INK;
+        ctx.fillRect(h.pos - 10, -h.y - 10, 20, 20);
+        ctx.fillStyle = WHITE;
+        ctx.font = '900 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('?', h.pos, -h.y + 4);
+        continue;
+      }
+
+      if (h.type === 'crusher') {
+        const drop = (Math.sin(worldTime * 3.6 + h.phase) + 1) * 0.5;
+        const bottomY = -44 * (1 - drop);
+        ctx.fillStyle = INK;
+        ctx.fillRect(h.pos - 14, bottomY - h.h, 28, h.h);
+        drawLabel('!', h.pos, bottomY - h.h - 5);
+        continue;
+      }
+
+      if (h.type === 'laser_pulse') {
+        const active = Math.sin(worldTime * 4.2 + h.phase) > 0.25;
+        ctx.fillStyle = INK;
+        ctx.fillRect(h.pos - 8, -h.h - 8, 16, 8);
+        if (active) {
+          ctx.fillRect(h.pos - 3, -h.h, 6, h.h);
+        }
+        continue;
+      }
+
+      if (h.type === 'wind_gust') {
+        ctx.fillStyle = INK;
+        const off = (worldTime * 60) % 16;
+        for (let wy = 10; wy <= 54; wy += 14) {
+          ctx.fillRect(h.pos - 10 + off * 0.5, -wy, 12, 2);
+        }
+        drawLabel(h.label, h.pos, -66);
+        continue;
+      }
+
+      if (h.type === 'saw_move') {
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(h.pos, -12, 12, 0, Math.PI * 2);
+        ctx.fill();
+        drawLabel(h.label, h.pos, -28);
+        continue;
+      }
+
+      if (h.type === 'spike_low' || h.type === 'spike_double') {
+        ctx.fillStyle = INK;
+        const spikes = h.type === 'spike_double' ? 2 : 1;
+        const sw = h.w / spikes;
+        for (let k = 0; k < spikes; k++) {
+          const sx = h.pos - h.w * 0.5 + k * sw;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx + sw * 0.5, -h.h);
+          ctx.lineTo(sx + sw, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+        drawLabel(h.label, h.pos, -h.h - 6);
+        continue;
+      }
+
+      // 기본 기둥형 장애물 (high_tower, pop_pillar, mash_wall, tomb_totem)
+      const curH = h.type === 'pop_pillar' ? h.curH : h.h;
+      ctx.fillStyle = INK;
+      ctx.fillRect(h.pos - h.w * 0.5, -curH, h.w, curH);
+
+      // 도트 창문/균열 디테일
+      ctx.fillStyle = SKY;
+      for (let wy = 10; wy < curH - 8; wy += 11) {
+        ctx.fillRect(h.pos - 5, -wy - 4, 3, 4);
+        ctx.fillRect(h.pos + 2, -wy - 4, 3, 4);
+      }
+      drawLabel(h.label, h.pos, -curH - 6);
+    }
+
+    // 5. 투사체 렌더링
+    for (let i = 0; i < projectiles.length; i++) {
+      const p = projectiles[i];
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(p.pos, -p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      drawLabel(p.reflected ? '★' : '◀', p.pos, -p.y - 12);
+    }
+
+    // 6. 놈(NOM) 캐릭터 & 말풍선
+    if (state === 'dying' && deathType === 'wallCrash') {
+      drawNomSprite(crashWallX - dir * 3, -crashY, 0, 0, true);
+    } else {
+      drawNomSprite(nomPos, -nomY, runFrame, flipSpin, false);
+    }
+
+    if (speech) {
+      const sx = (state === 'dying' && deathType === 'wallCrash') ? crashWallX - dir * 18 : nomPos;
+      const sy = -nomY - 42;
+      ctx.font = '900 10px monospace';
+      const tw = ctx.measureText(speech).width + 12;
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(sx - tw * 0.5, sy - 14, tw, 16);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - tw * 0.5, sy - 14, tw, 16);
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'center';
+      ctx.fillText(speech, sx, sy - 3);
+    }
+
+    ctx.restore();
+
+    // 7. 파티클
+    ctx.fillStyle = INK;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+    }
+
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  buildSegment(0, 1, 1, true);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
